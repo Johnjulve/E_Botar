@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] - 2026-12-09
+
+### Added
+- **Shared Redis Cache (`REDIS_URL`)**:
+  - Added Django 5.2 built-in `RedisCache` support in `backend/backend/settings.py` when `REDIS_URL` is configured, with automatic `LocMemCache` fallback for local development without Redis.
+  - Added `redis` to `backend/requirements.txt` and a memory-bounded `redis:7-alpine` service (`--maxmemory 128mb --maxmemory-policy allkeys-lru`) to `docker-compose.yml`.
+- **PostgreSQL Connection Reuse & Health Checks**:
+  - Added env-configurable `DATABASE_CONN_MAX_AGE` (default `60`s) and `DATABASE_CONN_HEALTH_CHECKS` (default `True`) to `DATABASES['default']` in `backend/backend/settings.py`.
+- **Container Health Probe (`HEALTHCHECK`)**:
+  - Added a zero-dependency Python `urllib.request` `HEALTHCHECK` against `/health/` in `backend/Dockerfile`.
+- **Environment Template Sync**:
+  - Expanded `.env.example` with database (`DATABASE_SSLMODE`, `DATABASE_CONN_MAX_AGE`, `DATABASE_CONN_HEALTH_CHECKS`), hosts/CORS/CSRF/proxy security, Redis cache, and optional override variables.
+
+### Fixed & Improved
+- **Election Query Optimization (`apps/elections/services.py`)**:
+  - Replaced Cartesian `Count(..., distinct=True)` joins in `annotate_election_list_metrics` with correlated scalar `Subquery` + `Coalesce(..., 0)` annotations.
+  - Removed unused `prefetch_related('applications')` from `ElectionDataService.get_all_active_elections()` and materialized cached active/upcoming election lists.
+- **Nginx Compression & Asset Caching (`frontend/nginx.conf`)**:
+  - Enabled Gzip compression (`gzip_comp_level 5`) for JS, CSS, JSON, XML, and SVG responses.
+  - Added 1-year `immutable` caching for Vite's content-hashed `/assets/` directory and `no-cache` on the SPA `index.html` fallback.
+- **Frontend Bundle & Render Optimization**:
+  - Added Vite `manualChunks` in `frontend/vite.config.js` splitting `vendor-react`, `vendor-ui`, and `vendor-http`, cutting the main `index` chunk by 31% (`353 kB -> 243 kB`).
+  - Converted `jsPDF` in `DataExportPage.jsx` to on-demand dynamic `import('jspdf')`, reducing the `DataExportPage` chunk by 93% (`415 kB -> 29 kB`).
+  - Memoized the context `value` in `BrandingContext.jsx` with `useMemo` to prevent unnecessary consumer re-renders.
+- **Backend Container Hardening (`backend/Dockerfile`)**:
+  - Removed unused `gcc` and `libpq-dev` build packages from the runtime image, added `--noinput` to `manage.py migrate`, and switched Gunicorn to threaded workers (`--worker-class gthread --workers 3 --threads 4`).
+
 ## [5.0.0] - 2026-10-03
 
 ### Added

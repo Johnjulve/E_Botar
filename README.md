@@ -9,7 +9,7 @@
 [![React](https://img.shields.io/badge/React-19.2-61DAFB.svg?logo=react&logoColor=black)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-7.2-646CFF.svg?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Active_v5.0.0-success.svg)](#)
+[![Status](https://img.shields.io/badge/Status-Active_v5.1.0-success.svg)](#)
 
 ---
 
@@ -26,7 +26,22 @@
 
 ---
 
-## 🚀 What's New in v5.0.0
+## 🚀 What's New in v5.1.0
+
+E-Botar **v5.1.0** delivers full-stack **System & Infrastructure Performance Optimizations** while preserving 100% API compatibility (`MIN_FRONTEND_VERSION` remains `5.0.1`):
+
+- 🗄️ **Query & Database Performance**:
+  - Eliminated Cartesian join multiplication in `annotate_election_list_metrics` using correlated scalar `Subquery` + `Coalesce` annotations and removed unused `applications` prefetching.
+  - Enabled PostgreSQL persistent connections (`DATABASE_CONN_MAX_AGE=60`) with `DATABASE_CONN_HEALTH_CHECKS=True`.
+- ⚡ **Shared Redis Cache & Multi-Worker Consistency**:
+  - Added Django 5.2 `RedisCache` (`REDIS_URL`) with a `redis:7-alpine` Docker Compose service and automatic `LocMemCache` fallback for local dev.
+- 📦 **Frontend Bundle & Delivery Speed**:
+  - Split stable vendor chunks (`vendor-react`, `vendor-ui`, `vendor-http`) in Vite (-31% main entry chunk) and lazy-loaded `jsPDF` on export click (-93% `DataExportPage` chunk).
+  - Enabled Nginx Gzip compression, 1-year `immutable` caching for `/assets/`, and `no-cache` for SPA `index.html`, plus `useMemo` in `BrandingContext`.
+- 🐳 **Slimmer, Higher-Concurrency Backend Container**:
+  - Removed unused build tools from `backend/Dockerfile`, upgraded Gunicorn to `gthread` (`3` workers × `4` threads), and added a `/health/` container `HEALTHCHECK`.
+
+## 🚀 Previous Release: What's New in v5.0.0
 
 E-Botar **v5.0.0** is a major milestone release delivering comprehensive **Architecture Simplification, Gateway Modernization & Production Infrastructure Hardening**:
 

@@ -1,6 +1,6 @@
 # E-Botar - System Information
 
-**Version 5.0.0** | Complete system documentation and technical details
+**Version 5.1.0** | Complete system documentation and technical details
 
 [![Django](https://img.shields.io/badge/Django-5.2.8-green.svg)](https://www.djangoproject.com/)
 [![DRF](https://img.shields.io/badge/DRF-3.16.1-red.svg)](https://www.django-rest-framework.org/)
@@ -11,6 +11,7 @@
 
 ## 📖 Table of Contents
 
+- [Release Highlights (5.1.0)](#-release-highlights-510)
 - [Release Highlights (5.0.0)](#-release-highlights-500)
 - [Release Highlights (4.1.0)](#-release-highlights-410)
 - [Release Highlights (4.0.0)](#-release-highlights-400)
@@ -28,6 +29,18 @@
 - [Development](#development)
 - [Documentation](#documentation)
 - [Roadmap](#roadmap)
+
+---
+
+## 🚀 Release Highlights (5.1.0)
+
+- **Full-Stack Performance & Infrastructure Optimization**:
+  - **Election Query Optimization (`apps/elections/services.py`)**: Replaced Cartesian `Count(..., distinct=True)` joins with correlated scalar `Subquery` + `Coalesce` counts, removed unused `applications` prefetching, and cached evaluated election lists.
+  - **PostgreSQL Connection Reuse**: Enabled env-configurable `DATABASE_CONN_MAX_AGE=60` and `DATABASE_CONN_HEALTH_CHECKS=True` in `settings.py`.
+  - **Shared Redis Cache**: Added Django 5.2 `RedisCache` via `REDIS_URL` (`redis:7-alpine` in `docker-compose.yml`) with automatic `LocMemCache` fallback for local dev.
+  - **Nginx Gzip & Immutable Caching**: Added Gzip compression (`level 5`), 1-year `immutable` caching for `/assets/`, and `no-cache` on SPA `index.html`.
+  - **Frontend Bundle Splitting & Lazy PDF**: Configured Vite `manualChunks` (`vendor-react`, `vendor-ui`, `vendor-http`), dynamically imported `jsPDF` in `DataExportPage.jsx` (-93% chunk size), and memoized `BrandingContext` value.
+  - **Slim Backend Container & `gthread` Gunicorn**: Removed unused `gcc`/`libpq-dev`, switched Gunicorn to `--worker-class gthread --workers 3 --threads 4`, and added a `/health/` `HEALTHCHECK`.
 
 ---
 
