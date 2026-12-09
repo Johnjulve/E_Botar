@@ -178,6 +178,8 @@ if DATABASE_URL:
             'PASSWORD': parsed.password or '',
             'HOST': parsed.hostname or '',
             'PORT': parsed.port or '',
+            'CONN_MAX_AGE': int(os.getenv('DATABASE_CONN_MAX_AGE', '60')),
+            'CONN_HEALTH_CHECKS': os.getenv('DATABASE_CONN_HEALTH_CHECKS', 'True').lower() == 'true',
             'OPTIONS': {
                 'sslmode': os.getenv('DATABASE_SSLMODE', 'require'),
             }
