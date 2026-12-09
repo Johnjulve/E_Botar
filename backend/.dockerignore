@@ -1,0 +1,41 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+venv/
+.venv/
+env/
+ENV/
+
+# Local databases, SQL dumps, and runtime uploads/static
+*.sqlite3
+*.sqlite3-journal
+*.sql
+media/
+staticfiles/
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# Reports, logs, and non-runtime files
+*.log
+*performance_report.json
+*-baseline-*.txt
+*.md
+Dockerfile
+.dockerignore
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

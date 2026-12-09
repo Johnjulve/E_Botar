@@ -1,0 +1,29 @@
+# Dependencies and build outputs (rebuilt cleanly in container)
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.eslintcache
+coverage/
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs, docs, and non-runtime files
+*.log
+npm-debug.log*
+*-baseline-*.txt
+*.md
+Dockerfile
+.dockerignore
+.vercel/
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
