@@ -197,17 +197,29 @@ else:
 # ---------------------------------------------------------------------------
 # CACHE
 # ---------------------------------------------------------------------------
-CACHE_BACKEND = os.getenv('CACHE_BACKEND', 'django.core.cache.backends.locmem.LocMemCache')
-CACHES = {
-    "default": {
-        "BACKEND": CACHE_BACKEND,
-        "LOCATION": os.getenv('CACHE_LOCATION', 'unique-ebotar-cache'),
-        "TIMEOUT": int(os.getenv('CACHE_TIMEOUT', '300')) if os.getenv('CACHE_TIMEOUT') else None,
-        "OPTIONS": {
-            "MAX_ENTRIES": int(os.getenv('CACHE_MAX_ENTRIES', '300')),
-        },
+
+REDIS_URL = os.getenv('REDIS_URL', '').strip()
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "TIMEOUT": int(os.getenv('CACHE_TIMEOUT', '300'))
+        }
     }
-}
+
+else:
+    CACHE_BACKEND = os.getenv('CACHE_BACKEND', 'django.core.cache.backends.locmem.LocMemCache')
+    CACHES = {
+        "default": {
+            "BACKEND": CACHE_BACKEND,
+            "LOCATION": os.getenv('CACHE_LOCATION', 'unique-ebotar-cache'),
+            "TIMEOUT": int(os.getenv('CACHE_TIMEOUT', '300')) if os.getenv('CACHE_TIMEOUT') else None,
+            "OPTIONS": {
+                "MAX_ENTRIES": int(os.getenv('CACHE_MAX_ENTRIES', '300')),
+            },
+        }
+    }
 
 # ---------------------------------------------------------------------------
 # AUTHENTICATION
