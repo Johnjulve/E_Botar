@@ -24,5 +24,14 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-ui': ['bootstrap', 'react-bootstrap'],
+          'vendor-http': ['axios', 'jwt-decode'],
+        },
+      },
+    },
   },
 })
