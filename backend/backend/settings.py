@@ -178,6 +178,8 @@ if DATABASE_URL:
             'PASSWORD': parsed.password or '',
             'HOST': parsed.hostname or '',
             'PORT': parsed.port or '',
+            'CONN_MAX_AGE': int(os.getenv('DATABASE_CONN_MAX_AGE', '60')),
+            'CONN_HEALTH_CHECKS': os.getenv('DATABASE_CONN_HEALTH_CHECKS', 'True').lower() == 'true',
             'OPTIONS': {
                 'sslmode': os.getenv('DATABASE_SSLMODE', 'require'),
             }
@@ -195,17 +197,29 @@ else:
 # ---------------------------------------------------------------------------
 # CACHE
 # ---------------------------------------------------------------------------
-CACHE_BACKEND = os.getenv('CACHE_BACKEND', 'django.core.cache.backends.locmem.LocMemCache')
-CACHES = {
-    "default": {
-        "BACKEND": CACHE_BACKEND,
-        "LOCATION": os.getenv('CACHE_LOCATION', 'unique-ebotar-cache'),
-        "TIMEOUT": int(os.getenv('CACHE_TIMEOUT', '300')) if os.getenv('CACHE_TIMEOUT') else None,
-        "OPTIONS": {
-            "MAX_ENTRIES": int(os.getenv('CACHE_MAX_ENTRIES', '300')),
-        },
+
+REDIS_URL = os.getenv('REDIS_URL', '').strip()
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "TIMEOUT": int(os.getenv('CACHE_TIMEOUT', '300'))
+        }
     }
-}
+
+else:
+    CACHE_BACKEND = os.getenv('CACHE_BACKEND', 'django.core.cache.backends.locmem.LocMemCache')
+    CACHES = {
+        "default": {
+            "BACKEND": CACHE_BACKEND,
+            "LOCATION": os.getenv('CACHE_LOCATION', 'unique-ebotar-cache'),
+            "TIMEOUT": int(os.getenv('CACHE_TIMEOUT', '300')) if os.getenv('CACHE_TIMEOUT') else None,
+            "OPTIONS": {
+                "MAX_ENTRIES": int(os.getenv('CACHE_MAX_ENTRIES', '300')),
+            },
+        }
+    }
 
 # ---------------------------------------------------------------------------
 # AUTHENTICATION
@@ -339,7 +353,7 @@ SESSION_ENGINE = os.getenv('SESSION_ENGINE', 'django.contrib.sessions.backends.d
 # ---------------------------------------------------------------------------
 BACKEND_BASE_URL = os.getenv('BACKEND_BASE_URL', None)
 API_VERSION = os.getenv('API_VERSION', 'v1')
-BACKEND_VERSION = os.getenv('BACKEND_VERSION', '5.0.1')
+BACKEND_VERSION = os.getenv('BACKEND_VERSION', '5.1.0')
 MIN_FRONTEND_VERSION = os.getenv('MIN_FRONTEND_VERSION', '5.0.1')
 
 # ---------------------------------------------------------------------------

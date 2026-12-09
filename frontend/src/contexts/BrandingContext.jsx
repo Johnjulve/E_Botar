@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import systemService, { DEFAULT_BRANDING, DEFAULT_FEATURE_FLAGS } from '../services/systemService';
 import { applyThemeToDocument } from '../utils/themeEngine';
 import BrandingContext from './BrandingContextObject';
@@ -79,14 +79,14 @@ export function BrandingProvider({ children }) {
     applyThemeToDocument(branding);
   }, [branding]);
 
-  const value = {
+  const value = useMemo(() => ({
     ...branding,
     loading,
     error,
     refreshBranding,
     applyPreviewTheme,
     revertPreviewTheme,
-  };
+  }), [branding, loading, error, refreshBranding, applyPreviewTheme, revertPreviewTheme]);
 
   return (
     <BrandingContext.Provider value={value}>

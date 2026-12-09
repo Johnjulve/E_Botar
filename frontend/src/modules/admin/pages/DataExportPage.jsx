@@ -10,7 +10,6 @@ import { programService, electionService, votingService } from '../../../service
 import { useAuth } from '../../../hooks/useAuth';
 import { useBranding } from '../../../hooks/useBranding';
 import { formatNumber } from '../../../utils/formatters';
-import jsPDF from 'jspdf';
 import './studentExport.css';
 import '../admin.css';
 
@@ -106,7 +105,7 @@ const DataExportPage = () => {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('results'); // 'results' or 'students'
-  
+
   // Student export state. Aggregated analytics come from the `breakdown`
   // endpoint (counts only). When the operator opts in to "Include student
   // voting status", we additionally fetch a scoped, audit-logged roster
@@ -121,7 +120,7 @@ const DataExportPage = () => {
   const [showStudentNames, setShowStudentNames] = useState(false);
   const [studentRoster, setStudentRoster] = useState(null);
   const [loadingRoster, setLoadingRoster] = useState(false);
-  
+
   // Results export state
   const [elections, setElections] = useState([]);
   const [selectedElection, setSelectedElection] = useState('');
@@ -375,8 +374,8 @@ const DataExportPage = () => {
       let deptCode = departmentCodeOrId;
       if (departmentCodeOrId && !isNaN(departmentCodeOrId) && departments.length > 0) {
         // It might be an ID, try to find the department code
-        const dept = departments.find(d => 
-          String(d.id) === String(departmentCodeOrId) || 
+        const dept = departments.find(d =>
+          String(d.id) === String(departmentCodeOrId) ||
           d.id === parseInt(departmentCodeOrId)
         );
         if (dept && dept.code) {
@@ -420,7 +419,7 @@ const DataExportPage = () => {
     return result;
   }, [studentsByDept, selectedDept, selectedCourse]);
 
-  const exportElectionResultsToPDF = (mockStudentsData = null, mockTotalStudents = null) => {
+  const exportElectionResultsToPDF = async (mockStudentsData = null, mockTotalStudents = null) => {
     // Prevent React click event from being treated as mockStudentsData
     if (mockStudentsData && typeof mockStudentsData === 'object') {
       const isProbablyReactEvent =
@@ -435,7 +434,7 @@ const DataExportPage = () => {
 
     // If no election is selected and we're using mock data, create a temporary election object
     const electionToUse = election || (mockStudentsData ? { title: 'Mock Election Results', id: 'mock' } : null);
-    
+
     if (!electionToUse) {
       alert('Please select an election first.');
       return;
@@ -455,6 +454,7 @@ const DataExportPage = () => {
 
     setExporting(true);
     try {
+      const { default: jsPDF } = await import('jspdf');
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
@@ -481,7 +481,7 @@ const DataExportPage = () => {
       doc.setFontSize(12);
       doc.setFont('helvetica', 'normal');
       doc.text('Official Election Results Report', margin, 35);
-      
+
       const exportDate = new Date().toLocaleString('en-US', {
         year: 'numeric',
         month: 'long',
@@ -507,10 +507,10 @@ const DataExportPage = () => {
       doc.setDrawColor(16, 185, 129);
       doc.setLineWidth(0.5);
       doc.rect(margin, statsY - 5, contentWidth, 25);
-      
+
       doc.text(`Total Students: ${formatNumber(totalStudentsToUse || 0)}`, margin + 5, statsY + 5);
       doc.text(`Votes Recorded: ${formatNumber(statistics?.total_voters || statistics?.total_ballots || 0)}`, margin + 5, statsY + 12);
-      
+
       if (statistics?.total_voters && totalStudentsToUse > 0) {
         const turnout = ((statistics.total_voters / totalStudentsToUse) * 100).toFixed(1);
         doc.text(`Voter Turnout: ${turnout}%`, margin + 5, statsY + 19);
@@ -526,100 +526,100 @@ const DataExportPage = () => {
         yPosition += 10;
 
         electionResults.forEach((positionResult, index) => {
-        checkPageBreak(60);
+          checkPageBreak(60);
 
-        // Position Header
-        doc.setFillColor(11, 110, 59);
-        doc.rect(margin, yPosition - 5, contentWidth, 8, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(12);
-        doc.setFont('helvetica', 'bold');
-        doc.text(positionResult.position_name || `Position ${index + 1}`, margin + 3, yPosition);
-        
-        yPosition += 10;
-        doc.setTextColor(0, 0, 0);
+          // Position Header
+          doc.setFillColor(11, 110, 59);
+          doc.rect(margin, yPosition - 5, contentWidth, 8, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(12);
+          doc.setFont('helvetica', 'bold');
+          doc.text(positionResult.position_name || `Position ${index + 1}`, margin + 3, yPosition);
 
-        // Table Header
-        const tableStartY = yPosition - 5;
-        const headerHeight = 7;
-        const rowHeight = 7;
-        
-        doc.setFillColor(243, 244, 246);
-        doc.rect(margin, tableStartY, contentWidth, headerHeight, 'F');
-        doc.setDrawColor(229, 231, 235);
-        doc.setLineWidth(0.5);
-        doc.rect(margin, tableStartY, contentWidth, headerHeight);
-        
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        const rankX = margin + 8;
-        const nameX = margin + 25;
-        const partyX = margin + 95;
-        const votesX = margin + 155;
-        
-        doc.text('Rank', rankX, yPosition);
-        doc.text('Candidate Name', nameX, yPosition);
-        doc.text('Party', partyX, yPosition);
-        doc.text('Votes', votesX, yPosition);
-        
-        yPosition += headerHeight;
-        const tableStartX = margin;
+          yPosition += 10;
+          doc.setTextColor(0, 0, 0);
 
-        // Candidates rows
-        if (positionResult.candidates && Array.isArray(positionResult.candidates) && positionResult.candidates.length > 0) {
-          // Sort candidates by vote count (descending) to ensure proper ranking
-          const sortedCandidates = [...positionResult.candidates].sort((a, b) => {
-            const votesA = a.vote_count || a.votes || 0;
-            const votesB = b.vote_count || b.votes || 0;
-            return votesB - votesA;
-          });
+          // Table Header
+          const tableStartY = yPosition - 5;
+          const headerHeight = 7;
+          const rowHeight = 7;
 
-          sortedCandidates.forEach((candidate, rank) => {
-            checkPageBreak(rowHeight + 2);
-            
-            const voteCount = candidate.vote_count || candidate.votes || 0;
-            const isWinner = candidate.is_winner || (rank === 0 && voteCount > 0);
-            const rowY = yPosition - 4;
-            
-            if (isWinner) {
-              doc.setFillColor(254, 243, 199);
-              doc.rect(tableStartX, rowY, contentWidth, rowHeight, 'F');
-            }
-            
-            doc.setDrawColor(229, 231, 235);
-            doc.setLineWidth(0.3);
-            doc.rect(tableStartX, rowY, contentWidth, rowHeight);
-
-            doc.setFontSize(9);
-            doc.setFont('helvetica', isWinner ? 'bold' : 'normal');
-            doc.text(`${rank + 1}`, rankX, yPosition);
-            
-            const candidateName = candidate.candidate_name || candidate.name || 'Unknown';
-            doc.text(candidateName, nameX, yPosition, { maxWidth: partyX - nameX - 8 });
-            
-            const partyName = candidate.party || candidate.party_name || 'Independent';
-            doc.text(partyName, partyX, yPosition, { maxWidth: votesX - partyX - 8 });
-            
-            const voteText = formatNumber(voteCount);
-            doc.text(voteText, votesX, yPosition);
-            
-            yPosition += rowHeight;
-          });
-          
-          const tableEndY = yPosition - rowHeight;
+          doc.setFillColor(243, 244, 246);
+          doc.rect(margin, tableStartY, contentWidth, headerHeight, 'F');
           doc.setDrawColor(229, 231, 235);
           doc.setLineWidth(0.5);
-          doc.line(tableStartX, tableEndY + rowHeight, tableStartX + contentWidth, tableEndY + rowHeight);
-        } else {
-          doc.setFontSize(9);
-          doc.setFont('helvetica', 'italic');
-          doc.setTextColor(107, 114, 128);
-          doc.text('No candidates for this position', margin + 5, yPosition);
-          doc.setTextColor(0, 0, 0);
-          yPosition += rowHeight;
-        }
+          doc.rect(margin, tableStartY, contentWidth, headerHeight);
 
-        yPosition += 5;
+          doc.setFontSize(9);
+          doc.setFont('helvetica', 'bold');
+          const rankX = margin + 8;
+          const nameX = margin + 25;
+          const partyX = margin + 95;
+          const votesX = margin + 155;
+
+          doc.text('Rank', rankX, yPosition);
+          doc.text('Candidate Name', nameX, yPosition);
+          doc.text('Party', partyX, yPosition);
+          doc.text('Votes', votesX, yPosition);
+
+          yPosition += headerHeight;
+          const tableStartX = margin;
+
+          // Candidates rows
+          if (positionResult.candidates && Array.isArray(positionResult.candidates) && positionResult.candidates.length > 0) {
+            // Sort candidates by vote count (descending) to ensure proper ranking
+            const sortedCandidates = [...positionResult.candidates].sort((a, b) => {
+              const votesA = a.vote_count || a.votes || 0;
+              const votesB = b.vote_count || b.votes || 0;
+              return votesB - votesA;
+            });
+
+            sortedCandidates.forEach((candidate, rank) => {
+              checkPageBreak(rowHeight + 2);
+
+              const voteCount = candidate.vote_count || candidate.votes || 0;
+              const isWinner = candidate.is_winner || (rank === 0 && voteCount > 0);
+              const rowY = yPosition - 4;
+
+              if (isWinner) {
+                doc.setFillColor(254, 243, 199);
+                doc.rect(tableStartX, rowY, contentWidth, rowHeight, 'F');
+              }
+
+              doc.setDrawColor(229, 231, 235);
+              doc.setLineWidth(0.3);
+              doc.rect(tableStartX, rowY, contentWidth, rowHeight);
+
+              doc.setFontSize(9);
+              doc.setFont('helvetica', isWinner ? 'bold' : 'normal');
+              doc.text(`${rank + 1}`, rankX, yPosition);
+
+              const candidateName = candidate.candidate_name || candidate.name || 'Unknown';
+              doc.text(candidateName, nameX, yPosition, { maxWidth: partyX - nameX - 8 });
+
+              const partyName = candidate.party || candidate.party_name || 'Independent';
+              doc.text(partyName, partyX, yPosition, { maxWidth: votesX - partyX - 8 });
+
+              const voteText = formatNumber(voteCount);
+              doc.text(voteText, votesX, yPosition);
+
+              yPosition += rowHeight;
+            });
+
+            const tableEndY = yPosition - rowHeight;
+            doc.setDrawColor(229, 231, 235);
+            doc.setLineWidth(0.5);
+            doc.line(tableStartX, tableEndY + rowHeight, tableStartX + contentWidth, tableEndY + rowHeight);
+          } else {
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'italic');
+            doc.setTextColor(107, 114, 128);
+            doc.text('No candidates for this position', margin + 5, yPosition);
+            doc.setTextColor(0, 0, 0);
+            yPosition += rowHeight;
+          }
+
+          yPosition += 5;
         });
       } else if (mockStudentsData) {
         // If no election results but we have mock data, skip to student statistics
@@ -638,7 +638,7 @@ const DataExportPage = () => {
       if (categorizeVotes && votesToUse && Object.keys(votesToUse).length > 0) {
         doc.addPage();
         yPosition = margin;
-        
+
         // Title
         doc.setFontSize(16);
         doc.setFont('helvetica', 'bold');
@@ -649,7 +649,7 @@ const DataExportPage = () => {
           yPosition,
           { align: 'center' }
         );
-        
+
         yPosition += 15;
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
@@ -660,10 +660,10 @@ const DataExportPage = () => {
           yPosition,
           { align: 'center' }
         );
-        
+
         yPosition += 10;
         doc.setTextColor(0, 0, 0);
-        
+
         const calculateCourseTotalVotes = (courseData) => {
           if (!courseData || !courseData.yearLevels) return 0;
           return Object.values(courseData.yearLevels).reduce((sum, yl) => sum + (yl.count || 0), 0);
@@ -803,17 +803,17 @@ const DataExportPage = () => {
       // Show blank template if no data available
       doc.addPage();
       yPosition = margin;
-        
+
       doc.setFillColor(11, 110, 59);
       doc.rect(0, 0, pageWidth, 40, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       doc.text('Student Statistics by College', pageWidth / 2, 25, { align: 'center' });
-      
+
       yPosition = 50;
       doc.setTextColor(0, 0, 0);
-      
+
       // If no data, show blank template message
       if (!studentsDataToUse || Object.keys(studentsDataToUse).length === 0) {
         doc.setFontSize(12);
@@ -826,7 +826,7 @@ const DataExportPage = () => {
       } else {
         Object.keys(studentsDataToUse).sort().forEach(deptName => {
           checkPageBreak(40);
-          
+
           doc.setFillColor(11, 110, 59);
           doc.rect(margin, yPosition - 5, contentWidth, 8, 'F');
           doc.setTextColor(255, 255, 255);
@@ -834,28 +834,28 @@ const DataExportPage = () => {
           doc.setFont('helvetica', 'bold');
           const deptCode = studentsDataToUse[deptName]?.code || 'N/A';
           doc.text(`${deptName} (${deptCode})`, margin + 3, yPosition);
-          
+
           yPosition += 10;
           doc.setTextColor(0, 0, 0);
-          
+
           const courses = studentsDataToUse[deptName];
           if (courses && typeof courses === 'object') {
             Object.keys(courses).filter(key => key !== 'code').sort().forEach(courseName => {
               checkPageBreak(50);
-              
+
               const courseData = courses[courseName];
               if (!courseData) {
                 return;
               }
-              
+
               // Check if using new structure (yearLevels) or old structure (students array)
               const hasYearLevels = courseData.yearLevels && typeof courseData.yearLevels === 'object';
               const hasStudents = courseData.students && Array.isArray(courseData.students);
-              
+
               if (!hasYearLevels && !hasStudents) {
                 return;
               }
-              
+
               // Calculate total students
               let totalStudents = 0;
               if (hasYearLevels) {
@@ -863,12 +863,12 @@ const DataExportPage = () => {
               } else {
                 totalStudents = courseData.students.length;
               }
-              
+
               // Course subheader with total count
               doc.setFontSize(11);
               doc.setFont('helvetica', 'bold');
               doc.text(`${courseName} (${courseData.code || 'N/A'}) - Total: ${totalStudents}`, margin + 5, yPosition);
-              
+
               yPosition += 8;
 
               if (hasYearLevels) {
@@ -876,10 +876,10 @@ const DataExportPage = () => {
                 const yearLevelKeys = Object.keys(courseData.yearLevels).sort();
                 yearLevelKeys.forEach(yearLevel => {
                   checkPageBreak(15);
-                  
+
                   const yearLevelData = courseData.yearLevels[yearLevel];
                   const yearLevelCount = yearLevelData.count || yearLevelData.students?.length || 0;
-                  
+
                   // Year level subheader with count only
                   doc.setFontSize(10);
                   doc.setFont('helvetica', 'normal');
@@ -887,7 +887,7 @@ const DataExportPage = () => {
                   doc.rect(margin + 10, yPosition - 4, contentWidth - 20, 6, 'F');
                   doc.setTextColor(0, 0, 0);
                   doc.text(`${yearLevel}: ${yearLevelCount} student${yearLevelCount !== 1 ? 's' : ''}`, margin + 15, yPosition);
-                  
+
                   yPosition += 8;
                 });
               } else {
@@ -900,15 +900,15 @@ const DataExportPage = () => {
                 doc.text(`Total: ${totalStudents} student${totalStudents !== 1 ? 's' : ''}`, margin + 15, yPosition);
                 yPosition += 8;
               }
-              
+
               yPosition += 5; // Space between courses
             });
           }
-          
+
           yPosition += 5; // Space between departments
         });
       }
-      
+
       // Footer
       const totalPages = doc.internal.getNumberOfPages();
       for (let i = 1; i <= totalPages; i++) {
@@ -941,13 +941,9 @@ const DataExportPage = () => {
     }
   };
 
-  const exportStudentDataToPDF = () => {
+  const exportStudentDataToPDF = async () => {
     if (!selectedElectionForStudents) {
       alert('Please select an election first to export student data.');
-      return;
-    }
-    if (typeof jsPDF === 'undefined' || !jsPDF) {
-      alert('PDF library not loaded. Please refresh the page and try again.');
       return;
     }
 
@@ -955,6 +951,7 @@ const DataExportPage = () => {
 
     setExporting(true);
     try {
+      const { default: jsPDF } = await import('jspdf');
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
@@ -1129,9 +1126,9 @@ const DataExportPage = () => {
             const lastTwo = num % 100;
             const suffix = (lastTwo >= 11 && lastTwo <= 13) ? 'th'
               : num % 10 === 1 ? 'st'
-              : num % 10 === 2 ? 'nd'
-              : num % 10 === 3 ? 'rd'
-              : 'th';
+                : num % 10 === 2 ? 'nd'
+                  : num % 10 === 3 ? 'rd'
+                    : 'th';
             return `${num}${suffix} Year`;
           }
           return raw;
@@ -1197,7 +1194,7 @@ const DataExportPage = () => {
       if (electionForStudents && votesByCategory && Object.keys(votesByCategory).length > 0) {
         doc.addPage();
         yPosition = margin;
-        
+
         // Title
         doc.setFillColor(11, 110, 59);
         doc.rect(0, 0, pageWidth, 50, 'F');
@@ -1210,7 +1207,7 @@ const DataExportPage = () => {
           25,
           { align: 'center' }
         );
-        
+
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
         doc.text(
@@ -1219,19 +1216,19 @@ const DataExportPage = () => {
           35,
           { align: 'center' }
         );
-        
+
         yPosition = 60;
         doc.setTextColor(0, 0, 0);
-        
+
         // Iterate through candidates
         Object.keys(votesByCategory).sort().forEach(candidateName => {
           const candidateData = votesByCategory[candidateName];
           if (!candidateData || !candidateData.departments) return;
-          
+
           const positionName = candidateData.position_name || 'Unknown Position';
-          
+
           checkPageBreak(60);
-          
+
           // Candidate header
           doc.setFillColor(11, 110, 59);
           doc.rect(margin, yPosition - 5, contentWidth, 10, 'F');
@@ -1242,10 +1239,10 @@ const DataExportPage = () => {
           doc.setFontSize(10);
           doc.setFont('helvetica', 'normal');
           doc.text(`Position: ${positionName}`, margin + 5, yPosition + 8);
-          
+
           yPosition += 12;
           doc.setTextColor(0, 0, 0);
-          
+
           if (electionForStudents.election_type === 'department') {
             // Department election: Course → Year Level (no department grouping)
             Object.keys(candidateData.departments)
@@ -1254,9 +1251,9 @@ const DataExportPage = () => {
               .forEach(courseName => {
                 const courseData = candidateData.departments[courseName];
                 if (!courseData || !courseData.yearLevels) return;
-                
+
                 checkPageBreak(40);
-                
+
                 // Course header
                 doc.setFillColor(16, 185, 129);
                 doc.rect(margin + 5, yPosition - 5, contentWidth - 10, 8, 'F');
@@ -1265,25 +1262,25 @@ const DataExportPage = () => {
                 doc.setFont('helvetica', 'bold');
                 const totalCourseVotes = Object.values(courseData.yearLevels).reduce((sum, yl) => sum + (yl.count || 0), 0);
                 doc.text(`${courseName} (${courseData.code || 'N/A'}) - Total: ${totalCourseVotes}`, margin + 10, yPosition);
-                
+
                 yPosition += 10;
                 doc.setTextColor(0, 0, 0);
-                
+
                 // Year levels
                 Object.keys(courseData.yearLevels).sort().forEach(yearLevel => {
                   checkPageBreak(15);
                   const yearLevelData = courseData.yearLevels[yearLevel];
                   const voteCount = yearLevelData.count || 0;
-                  
+
                   doc.setFontSize(10);
                   doc.setFont('helvetica', 'normal');
                   doc.setFillColor(243, 244, 246);
                   doc.rect(margin + 15, yPosition - 4, contentWidth - 30, 6, 'F');
                   doc.text(`Year ${yearLevel}: ${voteCount} vote${voteCount !== 1 ? 's' : ''}`, margin + 20, yPosition);
-                  
+
                   yPosition += 8;
                 });
-                
+
                 yPosition += 5; // Space between courses
               });
           } else {
@@ -1294,9 +1291,9 @@ const DataExportPage = () => {
               .forEach(deptName => {
                 const deptData = candidateData.departments[deptName];
                 if (!deptData || !deptData.courses) return;
-                
+
                 checkPageBreak(50);
-                
+
                 // Department header
                 doc.setFillColor(16, 185, 129);
                 doc.rect(margin + 5, yPosition - 5, contentWidth - 10, 8, 'F');
@@ -1305,10 +1302,10 @@ const DataExportPage = () => {
                 doc.setFont('helvetica', 'bold');
                 const deptCode = deptData.code || 'N/A';
                 doc.text(`${deptName} (${deptCode})`, margin + 10, yPosition);
-                
+
                 yPosition += 10;
                 doc.setTextColor(0, 0, 0);
-                
+
                 // Courses
                 Object.keys(deptData.courses)
                   .filter(key => deptData.courses[key] && typeof deptData.courses[key] === 'object' && deptData.courses[key].yearLevels)
@@ -1316,43 +1313,43 @@ const DataExportPage = () => {
                   .forEach(courseName => {
                     const courseData = deptData.courses[courseName];
                     if (!courseData || !courseData.yearLevels) return;
-                    
+
                     checkPageBreak(40);
-                    
+
                     // Course subheader
                     doc.setFontSize(10);
                     doc.setFont('helvetica', 'bold');
                     const totalCourseVotes = Object.values(courseData.yearLevels).reduce((sum, yl) => sum + (yl.count || 0), 0);
                     doc.text(`${courseName} (${courseData.code || 'N/A'}) - Total: ${totalCourseVotes}`, margin + 15, yPosition);
-                    
+
                     yPosition += 8;
-                    
+
                     // Year levels
                     Object.keys(courseData.yearLevels).sort().forEach(yearLevel => {
                       checkPageBreak(15);
                       const yearLevelData = courseData.yearLevels[yearLevel];
                       const voteCount = yearLevelData.count || 0;
-                      
+
                       doc.setFontSize(9);
                       doc.setFont('helvetica', 'normal');
                       doc.setFillColor(243, 244, 246);
                       doc.rect(margin + 20, yPosition - 4, contentWidth - 40, 6, 'F');
                       doc.text(`Year ${yearLevel}: ${voteCount} vote${voteCount !== 1 ? 's' : ''}`, margin + 25, yPosition);
-                      
+
                       yPosition += 8;
                     });
-                    
+
                     yPosition += 5; // Space between courses
                   });
-                
+
                 yPosition += 5; // Space between departments
               });
           }
-          
+
           yPosition += 10; // Space between candidates
         });
       }
-      
+
       // Footer
       const totalPages = doc.internal.getNumberOfPages();
       for (let i = 1; i <= totalPages; i++) {
@@ -1438,326 +1435,326 @@ const DataExportPage = () => {
         </button>
       </div>
 
-        {/* Election Results Tab */}
-        {activeTab === 'results' && (
-          <Card>
-            <div className="admin-export-card-content">
-              <h2 className="admin-export-section-title">
-                Export Election Results
-              </h2>
-              
-              <div className="admin-export-form-group">
-                <label className="admin-export-label">
-                  Select Election
-                </label>
-                <select
-                  value={selectedElection}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setSelectedElection(value);
-                    if (!value) {
-                      setElectionResults(null);
-                      setElection(null);
-                      setStatistics(null);
-                      setStudentsByDept({});
-                    }
-                  }}
-                  disabled={loadingResults}
-                  className="admin-export-select"
-                >
-                  <option value="">Select an election...</option>
-                  {elections.map(elec => (
-                    <option key={elec.id} value={String(elec.id)}>
-                      {elec.title}
-                    </option>
-                  ))}
-                </select>
-                {loadingResults && (
-                  <div className="admin-export-loading">
-                    <svg className="spinning" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="23 4 23 10 17 10"/>
-                      <polyline points="1 20 1 14 7 14"/>
-                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-                    </svg>
-                    Loading election results...
-                  </div>
-                )}
-                {electionResults && (
-                  <div className="admin-export-info-box">
-                    <label className="admin-export-checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={categorizeVotes}
-                        onChange={(e) => setCategorizeVotes(e.target.checked)}
-                        className="admin-export-checkbox"
-                      />
-                      <span className="admin-export-checkbox-text">
-                        Categorize vote counts by {election?.election_type === 'department' ? 'course and year level' : 'department, course, and year level'}
-                      </span>
-                    </label>
-                    {election?.election_type === 'department' && (
-                      <div className="admin-export-checkbox-note">
-                        Note: For college elections, votes will be categorized by course and year level only.
-                      </div>
-                    )}
-                  </div>
-                )}
-                {error && (
-                  <div className="admin-export-error">
-                    {error}
-                    <button
-                      onClick={() => setError(null)}
-                      className="admin-export-error-dismiss"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                )}
-              </div>
+      {/* Election Results Tab */}
+      {activeTab === 'results' && (
+        <Card>
+          <div className="admin-export-card-content">
+            <h2 className="admin-export-section-title">
+              Export Election Results
+            </h2>
 
-              {electionResults && (
-                <div className="admin-export-stats-box">
-                  <div>
-                    <div className="admin-export-stats-label">
-                      Election Statistics
-                    </div>
-                    <div className="admin-export-stats-value">
-                      {formatNumber(statistics?.total_voters || 0)} votes • {electionResults.length} positions
-                    </div>
-                    {Object.keys(studentsByDept).length > 0 && (
-                      <div className="admin-export-stats-note">
-                        {Object.values(studentsByDept).reduce((total, courses) => {
-                          return total + Object.values(courses).reduce((sum, course) => {
-                            // Handle both new structure (yearLevels) and old structure (students)
-                            if (course.yearLevels && typeof course.yearLevels === 'object') {
-                              return sum + Object.values(course.yearLevels).reduce((ylSum, yl) => ylSum + (yl.count || yl.students?.length || 0), 0);
-                            } else if (course.students && Array.isArray(course.students)) {
-                              return sum + course.students.length;
-                            }
-                            return sum;
-                          }, 0);
-                        }, 0)} students loaded
-                      </div>
-                    )}
-                  </div>
-                  <div className="admin-export-actions">
-                    <Button
-                      onClick={() => exportElectionResultsToPDF()}
-                      disabled={exporting || !electionResults}
-                      className="admin-btn-export"
-                    >
-                      {exporting ? 'Generating PDF...' : 'Export Results PDF'}
-                    </Button>
-                  </div>
+            <div className="admin-export-form-group">
+              <label className="admin-export-label">
+                Select Election
+              </label>
+              <select
+                value={selectedElection}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setSelectedElection(value);
+                  if (!value) {
+                    setElectionResults(null);
+                    setElection(null);
+                    setStatistics(null);
+                    setStudentsByDept({});
+                  }
+                }}
+                disabled={loadingResults}
+                className="admin-export-select"
+              >
+                <option value="">Select an election...</option>
+                {elections.map(elec => (
+                  <option key={elec.id} value={String(elec.id)}>
+                    {elec.title}
+                  </option>
+                ))}
+              </select>
+              {loadingResults && (
+                <div className="admin-export-loading">
+                  <svg className="spinning" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="23 4 23 10 17 10" />
+                    <polyline points="1 20 1 14 7 14" />
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                  </svg>
+                  Loading election results...
                 </div>
               )}
-            </div>
-          </Card>
-        )}
-
-        {/* Student Data Tab */}
-        {activeTab === 'students' && (
-          <Card>
-            <div className="admin-export-card-content">
-              <h2 className="admin-export-section-title">
-                Export Student Data
-              </h2>
-              
-              <div className="admin-export-form-group">
-                <label className="admin-export-label">
-                  Select Election (Required)
-                </label>
-                <select
-                  value={selectedElectionForStudents}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setSelectedElectionForStudents(value);
-                    if (!value) {
-                      setElectionForStudents(null);
-                    }
-                  }}
-                  className="admin-export-select"
-                >
-                  <option value="">Select an election...</option>
-                  {elections.map(elec => (
-                    <option key={elec.id} value={String(elec.id)}>
-                      {elec.title}
-                    </option>
-                  ))}
-                </select>
-                {electionForStudents && (
-                  <div className="admin-export-checkbox-note" style={{ marginTop: '0.5rem', marginLeft: 0 }}>
-                    {electionForStudents.election_type === 'department' 
-                      ? `College Election: ${typeof electionForStudents.allowed_department === 'object' ? electionForStudents.allowed_department.name : 'Selected College'}`
-                      : 'University Election: All Students'}
-                  </div>
-                )}
-              </div>
-              
-              <div className="admin-export-grid">
-                <div>
-                  <label className="admin-export-label">
-                    Colleges
-                    {electionForStudents?.election_type === 'department' && (
-                      <span className="admin-export-label-note">
-                        (Locked by Election)
-                      </span>
-                    )}
-                  </label>
-                  <select
-                    value={selectedDept}
-                    onChange={(e) => setSelectedDept(e.target.value)}
-                    disabled={electionForStudents?.election_type === 'department'}
-                    className={`admin-export-select ${electionForStudents?.election_type === 'department' ? 'admin-export-select-locked' : ''}`}
-                  >
-                    <option value="">All Colleges</option>
-                    {departments.map(dept => (
-                      <option key={dept.id} value={dept.code || String(dept.id)}>
-                        {dept.name} {dept.code ? `(${dept.code})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="admin-export-label">
-                    Course
-                  </label>
-                  <select
-                    value={selectedCourse}
-                    onChange={(e) => setSelectedCourse(e.target.value)}
-                    disabled={!selectedDept}
-                    className="admin-export-select"
-                  >
-                    <option value="">All Courses</option>
-                    {courses.map(course => (
-                      <option key={course.code} value={course.code}>
-                        {course.name} ({course.code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Optional: include per-student voting status. Requires a
-                  specific (department, course) so the scope is narrow and
-                  every fetch is audit-logged on the server. */}
-              {selectedElectionForStudents && (
-                <div className="admin-export-option-box">
+              {electionResults && (
+                <div className="admin-export-info-box">
                   <label className="admin-export-checkbox-label">
                     <input
                       type="checkbox"
-                      checked={showStudentNames}
-                      onChange={(e) => setShowStudentNames(e.target.checked)}
-                      disabled={!selectedDept || !selectedCourse}
+                      checked={categorizeVotes}
+                      onChange={(e) => setCategorizeVotes(e.target.checked)}
                       className="admin-export-checkbox"
                     />
                     <span className="admin-export-checkbox-text">
-                      Include student voting status (Name / Section / Voted)
+                      Categorize vote counts by {election?.election_type === 'department' ? 'course and year level' : 'department, course, and year level'}
                     </span>
                   </label>
-                  <div className="admin-export-option-note">
-                    {(!selectedDept || !selectedCourse) ? (
-                      <div className="admin-export-option-warning">
-                        Select a specific College and Course above to enable this option. Names are only available for one course at a time.
-                      </div>
-                    ) : showStudentNames ? (
-                      <div className="admin-export-option-warning">
-                        Adds a per-year-level table (Name, Section, Vote Status) to the exported PDF. Each access is recorded in the system activity log.
-                        {loadingRoster && ' Loading roster…'}
-                        {studentRoster && !loadingRoster && ` ${studentRoster.students?.length || 0} student(s) loaded.`}
-                      </div>
-                    ) : null}
-                  </div>
+                  {election?.election_type === 'department' && (
+                    <div className="admin-export-checkbox-note">
+                      Note: For college elections, votes will be categorized by course and year level only.
+                    </div>
+                  )}
                 </div>
               )}
-
-              <div className="admin-export-stats-box">
-                <div>
-                  <div className="admin-export-stats-label">
-                    Total Students
-                  </div>
-                  <div className="admin-export-stats-value-large">
-                    {totalStudentsCount}
-                  </div>
-                </div>
-                <div className="admin-export-actions">
-                  <Button
-                    onClick={() => {
-                      if (!selectedElectionForStudents) {
-                        alert('Please select an election first.');
-                        return;
-                      }
-                      if (showStudentNames && (!selectedDept || !selectedCourse)) {
-                        alert('Including student names requires selecting both a College and a Course.');
-                        return;
-                      }
-                      if (totalStudentsCount === 0) {
-                        const confirmExport = confirm('No students match the current filters. Do you want to export an empty template?');
-                        if (!confirmExport) {
-                          return;
-                        }
-                      }
-                      exportStudentDataToPDF();
-                    }}
-                    disabled={exporting || !selectedElectionForStudents || loadingRoster}
-                    className="admin-btn-export"
+              {error && (
+                <div className="admin-export-error">
+                  {error}
+                  <button
+                    onClick={() => setError(null)}
+                    className="admin-export-error-dismiss"
                   >
-                    {exporting ? 'Generating PDF...' : loadingRoster ? 'Loading roster…' : 'Export to PDF'}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Preview — aggregated counts only, no individual data. */}
-              {Object.keys(filteredStudentsByDept).length > 0 && (
-                <div>
-                  <h3 className="admin-export-preview-title">
-                    Preview
-                  </h3>
-                  <div className="admin-export-preview-container">
-                    {Object.keys(filteredStudentsByDept).sort().map(deptName => (
-                      <div key={deptName} className="admin-export-preview-dept">
-                        <div className="admin-export-preview-dept-header">
-                          {deptName}
-                        </div>
-                        {Object.keys(filteredStudentsByDept[deptName])
-                          .filter(key => key !== 'code')
-                          .sort()
-                          .map(courseName => {
-                            const courseData = filteredStudentsByDept[deptName][courseName];
-                            const yearLevels = courseData.yearLevels || {};
-                            const courseTotal = Object.values(yearLevels).reduce((sum, yl) => sum + (yl.count || 0), 0);
-                            const courseVoted = Object.values(yearLevels).reduce((sum, yl) => sum + (yl.voted_count || 0), 0);
-                            return (
-                              <div key={courseName} className="admin-export-preview-course">
-                                <div className="admin-export-preview-course-title">
-                                  {courseName} ({courseData.code || 'N/A'}) — {courseTotal} student{courseTotal !== 1 ? 's' : ''}, {courseVoted} voted
-                                </div>
-                                <div className="admin-export-preview-course-info">
-                                  {Object.keys(yearLevels).sort().map(yearLevel => {
-                                    const yl = yearLevels[yearLevel];
-                                    const count = yl.count || 0;
-                                    const voted = yl.voted_count || 0;
-                                    const notVoted = yl.not_voted_count != null ? yl.not_voted_count : Math.max(0, count - voted);
-                                    return (
-                                      <div key={yearLevel} className="admin-export-preview-year-level">
-                                        {yearLevel}: {count} student{count !== 1 ? 's' : ''} — {voted} voted, {notVoted} not voted
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    ))}
-                  </div>
+                    Dismiss
+                  </button>
                 </div>
               )}
             </div>
-          </Card>
-        )}
-      </Container>
+
+            {electionResults && (
+              <div className="admin-export-stats-box">
+                <div>
+                  <div className="admin-export-stats-label">
+                    Election Statistics
+                  </div>
+                  <div className="admin-export-stats-value">
+                    {formatNumber(statistics?.total_voters || 0)} votes • {electionResults.length} positions
+                  </div>
+                  {Object.keys(studentsByDept).length > 0 && (
+                    <div className="admin-export-stats-note">
+                      {Object.values(studentsByDept).reduce((total, courses) => {
+                        return total + Object.values(courses).reduce((sum, course) => {
+                          // Handle both new structure (yearLevels) and old structure (students)
+                          if (course.yearLevels && typeof course.yearLevels === 'object') {
+                            return sum + Object.values(course.yearLevels).reduce((ylSum, yl) => ylSum + (yl.count || yl.students?.length || 0), 0);
+                          } else if (course.students && Array.isArray(course.students)) {
+                            return sum + course.students.length;
+                          }
+                          return sum;
+                        }, 0);
+                      }, 0)} students loaded
+                    </div>
+                  )}
+                </div>
+                <div className="admin-export-actions">
+                  <Button
+                    onClick={() => exportElectionResultsToPDF()}
+                    disabled={exporting || !electionResults}
+                    className="admin-btn-export"
+                  >
+                    {exporting ? 'Generating PDF...' : 'Export Results PDF'}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Student Data Tab */}
+      {activeTab === 'students' && (
+        <Card>
+          <div className="admin-export-card-content">
+            <h2 className="admin-export-section-title">
+              Export Student Data
+            </h2>
+
+            <div className="admin-export-form-group">
+              <label className="admin-export-label">
+                Select Election (Required)
+              </label>
+              <select
+                value={selectedElectionForStudents}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setSelectedElectionForStudents(value);
+                  if (!value) {
+                    setElectionForStudents(null);
+                  }
+                }}
+                className="admin-export-select"
+              >
+                <option value="">Select an election...</option>
+                {elections.map(elec => (
+                  <option key={elec.id} value={String(elec.id)}>
+                    {elec.title}
+                  </option>
+                ))}
+              </select>
+              {electionForStudents && (
+                <div className="admin-export-checkbox-note" style={{ marginTop: '0.5rem', marginLeft: 0 }}>
+                  {electionForStudents.election_type === 'department'
+                    ? `College Election: ${typeof electionForStudents.allowed_department === 'object' ? electionForStudents.allowed_department.name : 'Selected College'}`
+                    : 'University Election: All Students'}
+                </div>
+              )}
+            </div>
+
+            <div className="admin-export-grid">
+              <div>
+                <label className="admin-export-label">
+                  Colleges
+                  {electionForStudents?.election_type === 'department' && (
+                    <span className="admin-export-label-note">
+                      (Locked by Election)
+                    </span>
+                  )}
+                </label>
+                <select
+                  value={selectedDept}
+                  onChange={(e) => setSelectedDept(e.target.value)}
+                  disabled={electionForStudents?.election_type === 'department'}
+                  className={`admin-export-select ${electionForStudents?.election_type === 'department' ? 'admin-export-select-locked' : ''}`}
+                >
+                  <option value="">All Colleges</option>
+                  {departments.map(dept => (
+                    <option key={dept.id} value={dept.code || String(dept.id)}>
+                      {dept.name} {dept.code ? `(${dept.code})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="admin-export-label">
+                  Course
+                </label>
+                <select
+                  value={selectedCourse}
+                  onChange={(e) => setSelectedCourse(e.target.value)}
+                  disabled={!selectedDept}
+                  className="admin-export-select"
+                >
+                  <option value="">All Courses</option>
+                  {courses.map(course => (
+                    <option key={course.code} value={course.code}>
+                      {course.name} ({course.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Optional: include per-student voting status. Requires a
+                  specific (department, course) so the scope is narrow and
+                  every fetch is audit-logged on the server. */}
+            {selectedElectionForStudents && (
+              <div className="admin-export-option-box">
+                <label className="admin-export-checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={showStudentNames}
+                    onChange={(e) => setShowStudentNames(e.target.checked)}
+                    disabled={!selectedDept || !selectedCourse}
+                    className="admin-export-checkbox"
+                  />
+                  <span className="admin-export-checkbox-text">
+                    Include student voting status (Name / Section / Voted)
+                  </span>
+                </label>
+                <div className="admin-export-option-note">
+                  {(!selectedDept || !selectedCourse) ? (
+                    <div className="admin-export-option-warning">
+                      Select a specific College and Course above to enable this option. Names are only available for one course at a time.
+                    </div>
+                  ) : showStudentNames ? (
+                    <div className="admin-export-option-warning">
+                      Adds a per-year-level table (Name, Section, Vote Status) to the exported PDF. Each access is recorded in the system activity log.
+                      {loadingRoster && ' Loading roster…'}
+                      {studentRoster && !loadingRoster && ` ${studentRoster.students?.length || 0} student(s) loaded.`}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            <div className="admin-export-stats-box">
+              <div>
+                <div className="admin-export-stats-label">
+                  Total Students
+                </div>
+                <div className="admin-export-stats-value-large">
+                  {totalStudentsCount}
+                </div>
+              </div>
+              <div className="admin-export-actions">
+                <Button
+                  onClick={() => {
+                    if (!selectedElectionForStudents) {
+                      alert('Please select an election first.');
+                      return;
+                    }
+                    if (showStudentNames && (!selectedDept || !selectedCourse)) {
+                      alert('Including student names requires selecting both a College and a Course.');
+                      return;
+                    }
+                    if (totalStudentsCount === 0) {
+                      const confirmExport = confirm('No students match the current filters. Do you want to export an empty template?');
+                      if (!confirmExport) {
+                        return;
+                      }
+                    }
+                    exportStudentDataToPDF();
+                  }}
+                  disabled={exporting || !selectedElectionForStudents || loadingRoster}
+                  className="admin-btn-export"
+                >
+                  {exporting ? 'Generating PDF...' : loadingRoster ? 'Loading roster…' : 'Export to PDF'}
+                </Button>
+              </div>
+            </div>
+
+            {/* Preview — aggregated counts only, no individual data. */}
+            {Object.keys(filteredStudentsByDept).length > 0 && (
+              <div>
+                <h3 className="admin-export-preview-title">
+                  Preview
+                </h3>
+                <div className="admin-export-preview-container">
+                  {Object.keys(filteredStudentsByDept).sort().map(deptName => (
+                    <div key={deptName} className="admin-export-preview-dept">
+                      <div className="admin-export-preview-dept-header">
+                        {deptName}
+                      </div>
+                      {Object.keys(filteredStudentsByDept[deptName])
+                        .filter(key => key !== 'code')
+                        .sort()
+                        .map(courseName => {
+                          const courseData = filteredStudentsByDept[deptName][courseName];
+                          const yearLevels = courseData.yearLevels || {};
+                          const courseTotal = Object.values(yearLevels).reduce((sum, yl) => sum + (yl.count || 0), 0);
+                          const courseVoted = Object.values(yearLevels).reduce((sum, yl) => sum + (yl.voted_count || 0), 0);
+                          return (
+                            <div key={courseName} className="admin-export-preview-course">
+                              <div className="admin-export-preview-course-title">
+                                {courseName} ({courseData.code || 'N/A'}) — {courseTotal} student{courseTotal !== 1 ? 's' : ''}, {courseVoted} voted
+                              </div>
+                              <div className="admin-export-preview-course-info">
+                                {Object.keys(yearLevels).sort().map(yearLevel => {
+                                  const yl = yearLevels[yearLevel];
+                                  const count = yl.count || 0;
+                                  const voted = yl.voted_count || 0;
+                                  const notVoted = yl.not_voted_count != null ? yl.not_voted_count : Math.max(0, count - voted);
+                                  return (
+                                    <div key={yearLevel} className="admin-export-preview-year-level">
+                                      {yearLevel}: {count} student{count !== 1 ? 's' : ''} — {voted} voted, {notVoted} not voted
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+    </Container>
   );
 };
 
