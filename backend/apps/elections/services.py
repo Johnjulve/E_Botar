@@ -4,19 +4,39 @@ Provides caching and optimization for election-related database operations
 """
 
 from django.core.cache import cache
-from django.db.models import Count
+from django.db.models import Count, IntegerField, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from functools import wraps
 
-from .models import SchoolElection, Party
+from .models import SchoolElection, Party, ElectionPosition
 from apps.common.core.algorithms import CryptographicAlgorithm
+from apps.voting.models import VoteReceipt
 
 
 def annotate_election_list_metrics(queryset):
     """Add vote receipt and linked-position counts so list/detail serializers avoid N+1 COUNT queries."""
     return queryset.select_related('created_by', 'allowed_department').annotate(
-        _vote_receipt_count=Count('receipts', distinct=True),
-        _election_position_count=Count('election_positions', distinct=True),
+        _vote_receipt_count=Coalesce(Subquery(
+            VoteReceipt.objects.filter(
+                election_id=OuterRef('pk'),
+            )
+            .order_by()
+            .values('election_id').annotate(
+                total=Count('id')
+            ).values('total')[:1],
+            output_field=IntegerField(),
+        ), 0),
+        _election_position_count=Coalesce(Subquery(
+            ElectionPosition.objects.filter(
+                election_id=OuterRef('pk'),
+            )
+            .order_by()
+            .values('election_id').annotate(
+                total=Count('id')
+            ).values('total')[:1],
+            output_field=IntegerField(),
+        ), 0),
     )
 
 
@@ -77,12 +97,8 @@ class ElectionDataService:
             is_paused=False,
             start_date__lte=now,
             end_date__gte=now,
-        ).select_related(
-            'created_by'
-        ).prefetch_related(
-            'applications'
         ).order_by('-start_date')
-        return annotate_election_list_metrics(base)
+        return list(annotate_election_list_metrics(base))
 
     @staticmethod
     @cache_result(180)  # Cache for 3 minutes
@@ -97,10 +113,8 @@ class ElectionDataService:
         base = SchoolElection.objects.filter(
             is_active=True,
             start_date__gt=now,
-        ).select_related(
-            'created_by'
         ).order_by('start_date')
-        return annotate_election_list_metrics(base)
+        return list(annotate_election_list_metrics(base))
 
     @staticmethod
     @cache_result(300)  # Cache for 5 minutes
