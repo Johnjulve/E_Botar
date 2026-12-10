@@ -1,32 +1,40 @@
 /**
  * Badge Component
- * Small status indicator or label
+ * Small status indicator or label supporting solid and soft token variants
  */
 
 import React from 'react';
 
-const Badge = ({ 
-  children, 
+const VALID_VARIANTS = new Set([
+  'primary',
+  'secondary',
+  'success',
+  'danger',
+  'warning',
+  'info',
+]);
+
+const Badge = ({
+  children,
   variant = 'secondary',
   pill = false,
+  soft = false,
   className = '',
-  ...props 
+  ...props
 }) => {
-  const variantClasses = {
-    primary: 'bg-primary',
-    secondary: 'badge-secondary',
-    success: 'badge-success',
-    danger: 'badge-danger',
-    warning: 'badge-warning',
-    info: 'badge-info'
-  };
+  const resolvedVariant = VALID_VARIANTS.has(variant) ? variant : 'secondary';
+  const variantClass = soft
+    ? `badge-soft-${resolvedVariant}`
+    : `badge-${resolvedVariant}`;
 
   const badgeClasses = [
     'badge',
-    variantClasses[variant],
+    variantClass,
     pill ? 'rounded-pill' : '',
-    className
-  ].filter(Boolean).join(' ');
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <span className={badgeClasses} {...props}>

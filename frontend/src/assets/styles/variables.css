@@ -15,6 +15,12 @@
   --primary-color: #0b6e3b;
   --primary-hover: #075a30;
   --primary-active: #054020;
+  --primary-rgb: 11, 110, 59;
+  --primary-hover-rgb: 7, 90, 48;
+  --secondary-color: var(--brand-yellow);
+  --secondary-hover: var(--brand-yellow-dark);
+  --secondary-rgb: 244, 204, 92;
+  --accent-color: var(--brand-yellow);
   --success-color: #10b981;
   --success-hover: #059669;
 
@@ -91,7 +97,8 @@
   --text-secondary: var(--gray-600);
   --text-muted: var(--gray-500);
   --border-color: var(--gray-300);
-  --border-color-hover: var(--gray-300);
+  --border-color-hover: var(--gray-400);
+  --focus-ring: 0 0 0 0.2rem rgba(var(--primary-rgb), 0.25);
   
   /* Shadows */
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -152,5 +159,14 @@
   --z-popover: 1060;
   --z-tooltip: 1070;
 }
+
+/**
+ * Canonical Responsive Breakpoints (aligned with Bootstrap 5)
+ * Use these breakpoints consistently across all CSS media queries:
+ *   sm: 576px  (landscape phones and up)
+ *   md: 768px  (tablets and up)
+ *   lg: 992px  (desktops and up)
+ *   xl: 1200px (large desktops and up)
+ */
 
 

@@ -24,7 +24,7 @@
 
 /* Accessible focus ring indicators for keyboard navigation */
 :focus-visible {
-  outline: 2px solid var(--primary-500, #3b82f6);
+  outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }
 
@@ -61,7 +61,29 @@ p, h1, h2, h3, h4, h5, h6, td, th, label, .text-selectable {
 }
 
 /* Buttons and interactive elements should not be selectable */
-button, .btn, a, input, select, textarea, .nav-link {
+button, .btn, a, select, .nav-link {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+/* Text inputs and textareas must remain selectable with a text cursor */
+input, textarea {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+
+/* Non-text input controls keep pointer cursor and non-selectable behavior */
+input[type="checkbox"],
+input[type="radio"],
+input[type="submit"],
+input[type="button"],
+input[type="file"] {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
@@ -87,12 +109,11 @@ button, .btn, a, input, select, textarea, .nav-link {
   cursor: pointer;
 }
 
-/* Remove all underlines from links and buttons */
-a, button, .btn, .nav-link {
+/* Remove underlines from buttons and nav links */
+button, .btn, .nav-link {
   text-decoration: none !important;
 }
 
-a:hover, a:focus, a:active,
 button:hover, button:focus, button:active,
 .btn:hover, .btn:focus, .btn:active,
 .nav-link:hover, .nav-link:focus, .nav-link:active {

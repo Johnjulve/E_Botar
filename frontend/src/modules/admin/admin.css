@@ -3,9 +3,8 @@
 /* Note: Foundation (variables, resets, typography) and global components
    are loaded at app level in main.jsx. Only module-specific styles here. */
 
-/* Allow images to be selectable and draggable */
-.admin-card img,
-img {
+/* Allow admin card images to be selectable and draggable */
+.admin-card img {
   -webkit-user-select: auto !important;
   -moz-user-select: auto !important;
   -ms-user-select: auto !important;
@@ -18,8 +17,7 @@ img {
   pointer-events: auto !important;
 }
 
-/* Button Reset */
-button,
+/* Admin Button Reset */
 .admin-btn {
   text-decoration: none !important;
   -webkit-user-select: none !important;
@@ -29,7 +27,6 @@ button,
   cursor: pointer;
 }
 
-button:hover,
 .admin-btn:hover {
   text-decoration: none !important;
 }

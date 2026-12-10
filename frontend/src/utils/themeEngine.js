@@ -181,6 +181,7 @@ export function computeThemeTokens(primaryHex, secondaryHex) {
   const hoverS = Math.min(100, primaryHsl.s + 3);
   const hoverL = Math.max(12, primaryHsl.l - 8);
   const primaryHover = hslToHex(hoverH, hoverS, hoverL);
+  const primaryHoverRgb = hexToRgb(primaryHover) || { r: 7, g: 90, b: 48 };
 
   // Active: deeper still
   const activeL = Math.max(8, primaryHsl.l - 15);
@@ -213,6 +214,7 @@ export function computeThemeTokens(primaryHex, secondaryHex) {
     secondaryColor: secondaryHex,
     secondaryHover,
     primaryRgb: `${primaryRgb.r}, ${primaryRgb.g}, ${primaryRgb.b}`,
+    primaryHoverRgb: `${primaryHoverRgb.r}, ${primaryHoverRgb.g}, ${primaryHoverRgb.b}`,
     secondaryRgb: `${secondaryRgb.r}, ${secondaryRgb.g}, ${secondaryRgb.b}`,
   };
 }
@@ -236,11 +238,22 @@ export function applyThemeToDocument(branding = {}) {
   root.style.setProperty('--primary-soft-border', tokens.primarySoftBorder);
   root.style.setProperty('--primary-soft-text', tokens.primarySoftText);
   root.style.setProperty('--primary-rgb', tokens.primaryRgb);
+  root.style.setProperty('--primary-hover-rgb', tokens.primaryHoverRgb);
 
   // Legacy brand tokens mapped for seamless backwards-compatibility
   root.style.setProperty('--brand-green', tokens.primaryColor);
   root.style.setProperty('--brand-green-dark', tokens.primaryHover);
+  root.style.setProperty('--brand-green-darker', tokens.primaryActive);
   root.style.setProperty('--brand-green-light', tokens.primaryLight);
+
+  // Bootstrap 5 runtime token sync
+  root.style.setProperty('--bs-primary', tokens.primaryColor);
+  root.style.setProperty('--bs-primary-rgb', tokens.primaryRgb);
+  root.style.setProperty('--bs-link-color', tokens.primaryColor);
+  root.style.setProperty('--bs-link-color-rgb', tokens.primaryRgb);
+  root.style.setProperty('--bs-link-hover-color', tokens.primaryHover);
+  root.style.setProperty('--bs-link-hover-color-rgb', tokens.primaryHoverRgb);
+  root.style.setProperty('--bs-focus-ring-color', `rgba(${tokens.primaryRgb}, 0.25)`);
 
   // Secondary / Accent tokens
   root.style.setProperty('--brand-yellow', tokens.secondaryColor);

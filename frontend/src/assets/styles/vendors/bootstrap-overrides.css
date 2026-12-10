@@ -1,10 +1,53 @@
 /**
  * Bootstrap Overrides
- * Customizations for Bootstrap components
- * 
- * Note: Bootstrap is loaded at app level in main.jsx
- * This file contains only necessary overrides
+ * Maps Bootstrap 5 CSS custom properties and primary controls to E-Botar design tokens.
+ *
+ * Note: Bootstrap is loaded at app level in main.jsx immediately before this file.
  */
 
-/* Additional Bootstrap customizations can be added here if needed */
-/* Most overrides are handled in global/components.css */
+:root,
+[data-bs-theme="light"] {
+  --bs-primary: var(--primary-color);
+  --bs-primary-rgb: var(--primary-rgb);
+  --bs-secondary: var(--gray-600);
+  --bs-success: var(--success-color);
+  --bs-danger: var(--danger-color);
+  --bs-warning: var(--warning-color);
+  --bs-info: var(--info-color);
+  --bs-body-font-family: var(--font-sans);
+  --bs-body-color: var(--text-primary);
+  --bs-border-color: var(--border-color);
+  --bs-link-color: var(--primary-color);
+  --bs-link-color-rgb: var(--primary-rgb);
+  --bs-link-hover-color: var(--primary-hover);
+  --bs-link-hover-color-rgb: var(--primary-hover-rgb);
+  --bs-focus-ring-color: rgba(var(--primary-rgb), 0.25);
+}
+
+/* Default link decoration without !important so intentional underlines work */
+a {
+  text-decoration: none;
+}
+
+/* Checkboxes, radios, and switches */
+.form-check-input:checked,
+.form-check-input[type="checkbox"]:indeterminate {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.form-check-input:focus {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+/* Pagination */
+.pagination {
+  --bs-pagination-color: var(--primary-color);
+  --bs-pagination-hover-color: var(--primary-hover);
+  --bs-pagination-focus-color: var(--primary-hover);
+  --bs-pagination-focus-box-shadow: var(--focus-ring);
+  --bs-pagination-active-color: var(--white);
+  --bs-pagination-active-bg: var(--primary-color);
+  --bs-pagination-active-border-color: var(--primary-color);
+}
