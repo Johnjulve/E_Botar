@@ -6,11 +6,11 @@
 import React, { useState, useEffect } from 'react';
 import { Container } from '../../../components/layout';
 import { Link } from 'react-router-dom';
-import { LoadingSpinner, Modal, Icon } from '../../../components/common';
+import { LoadingSpinner, Modal, Icon, PageHeader } from '../../../components/common';
 import { electionService } from '../../../services';
 import { useTableSort } from '../../../hooks/useTableSort';
 import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin.css';
+import '../admin-elections.css';
 
 const PartyManagementPage = () => {
   const [parties, setParties] = useState([]);
@@ -197,256 +197,283 @@ const PartyManagementPage = () => {
 
 
   return (
-
     <Container>
-      <div className="admin-registry-page">
-        <header className="admin-registry-header">
-          <div className="admin-registry-header-text">
-            <p className="admin-registry-eyebrow">Election setup</p>
-            <div className="admin-registry-title-row">
-              <div className="admin-registry-icon" aria-hidden>
-                <Icon name="users" size={22} />
+      <div className="admin-elections-page admin-parties-page">
+        <PageHeader
+          title="Parties"
+          subtitle="Create and maintain political parties used when candidates file or appear on ballots."
+          icon={<Icon name="users" size={22} />}
+          actions={
+            <>
+              <Link to="/admin" className="btn btn-secondary btn-sm">
+                Back to Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="btn btn-primary btn-sm"
+              >
+                <Icon name="plus" size={16} />
+                Add Party
+              </button>
+            </>
+          }
+        />
+
+        <nav className="admin-elections-subnav" aria-label="Election admin sections">
+          <Link to="/admin/elections" className="admin-elections-subnav-tab">
+            Elections
+          </Link>
+          <Link
+            to="/admin/parties"
+            className="admin-elections-subnav-tab active"
+            aria-current="page"
+          >
+            Parties
+          </Link>
+          <Link to="/admin/positions" className="admin-elections-subnav-tab">
+            Positions
+          </Link>
+        </nav>
+
+        <Modal
+          show={showForm}
+          onHide={handleModalHide}
+          title={editingParty ? 'Edit Party' : 'New Party'}
+          size="lg"
+          className="admin-elections-modal"
+          container={typeof document !== 'undefined' ? document.body : undefined}
+          backdrop={saving ? 'static' : true}
+          keyboard={!saving}
+          footer={(
+            <div className="admin-elections-modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={resetForm}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="party-form-modal"
+                className="btn btn-primary"
+                disabled={saving}
+              >
+                {saving ? (
+                  <>
+                    <span className="btn-spinner" aria-hidden="true" />
+                    {editingParty ? 'Updating...' : 'Creating...'}
+                  </>
+                ) : (
+                  <>
+                    <Icon name="check" size={16} />
+                    {editingParty ? 'Update Party' : 'Create Party'}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        >
+          <form id="party-form-modal" onSubmit={handleSubmit} className="admin-elections-modal-form">
+            <div className="admin-elections-modal-grid">
+              <div className="admin-elections-modal-field">
+                <label className="form-label" htmlFor="party-form-name">
+                  Name <span className="admin-elections-modal-required" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="party-form-name"
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  required
+                  className={`form-control ${errors.name ? 'is-invalid' : ''}`}
+                />
+                {errors.name && (
+                  <div className="admin-elections-modal-error">
+                    {errors.name}
+                  </div>
+                )}
               </div>
-              <div>
-                <h1 className="admin-registry-title">Parties</h1>
-                <p className="admin-registry-lede">
-                  Create and maintain political parties used when candidates file or appear on ballots.
-                </p>
+
+              <div className="admin-elections-modal-field">
+                <label className="form-label" htmlFor="party-form-color-hex">
+                  Color
+                </label>
+                <div className="admin-party-color-picker-row">
+                  <input
+                    id="party-form-color-picker"
+                    type="color"
+                    name="color"
+                    value={formData.color}
+                    onChange={handleInputChange}
+                    className="admin-party-color-native"
+                    aria-label="Party color"
+                  />
+                  <input
+                    id="party-form-color-hex"
+                    type="text"
+                    value={formData.color}
+                    onChange={(e) => setFormData(prev => ({ ...prev, color: e.target.value }))}
+                    className="form-control font-mono-tabular"
+                    placeholder="#2563eb"
+                    aria-label="Party color hex"
+                  />
+                </div>
+              </div>
+
+              <div className="admin-elections-modal-field admin-elections-modal-field--full">
+                <label htmlFor="party-is-active" className="admin-elections-modal-checkbox">
+                  <input
+                    type="checkbox"
+                    name="is_active"
+                    checked={formData.is_active}
+                    onChange={handleInputChange}
+                    id="party-is-active"
+                  />
+                  <span>Active</span>
+                </label>
+              </div>
+
+              <div className="admin-elections-modal-field admin-elections-modal-field--full">
+                <label className="form-label" htmlFor="party-form-description">
+                  Description
+                </label>
+                <textarea
+                  id="party-form-description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleInputChange}
+                  rows="3"
+                  className="form-control"
+                />
               </div>
             </div>
-            <nav className="admin-registry-nav" aria-label="Election admin sections">
-              <Link to="/admin/elections" className="admin-btn secondary admin-registry-nav-btn">
-                Elections
-              </Link>
-              <Link to="/admin/parties" className="admin-btn primary admin-registry-nav-btn" aria-current="page">
-                Parties
-              </Link>
-              <Link to="/admin/positions" className="admin-btn secondary admin-registry-nav-btn">
-                Positions
-              </Link>
-            </nav>
+
+            {errors.general && (
+              <div className="admin-elections-modal-alert" role="alert">
+                {errors.general}
+              </div>
+            )}
+          </form>
+        </Modal>
+
+        {/* Filter Tabs */}
+        <div className="admin-elections-toolbar">
+          <div className="admin-elections-filters" role="group" aria-label="Filter parties">
+            {filterButtons.map(btn => (
+              <button
+                key={btn.key}
+                type="button"
+                onClick={() => setFilter(btn.key)}
+                aria-pressed={filter === btn.key}
+                className={`admin-elections-filter-btn ${filter === btn.key ? 'active' : ''}`}
+              >
+                {btn.label}
+              </button>
+            ))}
           </div>
-          <div className="admin-registry-header-actions">
+        </div>
+
+        {/* Parties Table */}
+        {parties.length > 0 ? (
+          <div className="admin-elections-table-card">
+            <div className="admin-elections-table-scroll">
+              <table className="admin-elections-table">
+                <thead>
+                  <tr>
+                    <SortableHeader label="NAME" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                    <th>Color</th>
+                    <SortableHeader label="DESCRIPTION" sortKey="description" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedParties.map(party => (
+                    <tr key={party.id}>
+                      <td className="admin-table-cell-name">
+                        {party.name}
+                      </td>
+                      <td>
+                        <div className="admin-party-color-cell">
+                          <span
+                            className="admin-party-swatch"
+                            style={{ backgroundColor: party.color || '#2563eb' }}
+                            aria-hidden="true"
+                          />
+                          <span className="admin-party-hex font-mono-tabular">
+                            {party.color || '#2563eb'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="admin-table-cell-desc">
+                        {party.description || '—'}
+                      </td>
+                      <td className="admin-table-cell-center">
+                        <span
+                          className={`admin-election-status ${
+                            party.is_active
+                              ? 'admin-election-status--active'
+                              : 'admin-election-status--inactive'
+                          }`}
+                        >
+                          {party.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="admin-table-cell-right">
+                        <div className="admin-table-actions">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(party)}
+                            className="btn btn-secondary btn-sm"
+                            aria-label={`Edit ${party.name}`}
+                          >
+                            <Icon name="edit" size={14} />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(party.id)}
+                            className="btn btn-destructive-soft btn-sm"
+                            aria-label={`Delete ${party.name}`}
+                          >
+                            <Icon name="trash" size={14} />
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <div className="admin-elections-empty">
+            <div className="admin-elections-empty-icon" aria-hidden="true">
+              <Icon name="users" size={28} />
+            </div>
+            <h2 className="admin-elections-empty-title">
+              No parties yet
+            </h2>
+            <p className="admin-elections-empty-text">
+              {filter !== 'all'
+                ? `No ${filter} parties match this filter.`
+                : 'Add a party to attach candidates and ballot branding.'}
+            </p>
             <button
               type="button"
               onClick={openCreateModal}
-              className="admin-btn primary"
+              className="btn btn-primary"
             >
               <Icon name="plus" size={16} />
-              Add party
-            </button>
-          </div>
-        </header>
-
-      <Modal
-        show={showForm}
-        onHide={handleModalHide}
-        title={editingParty ? 'Edit party' : 'New party'}
-        size="lg"
-        className="admin-registry-modal"
-        container={typeof document !== 'undefined' ? document.body : undefined}
-        backdrop={saving ? 'static' : true}
-        keyboard={!saving}
-        footer={(
-          <div className="admin-registry-modal-footer">
-            <button
-              type="button"
-              className="admin-btn secondary"
-              onClick={resetForm}
-              disabled={saving}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="party-form-modal"
-              className="admin-btn primary"
-              disabled={saving}
-            >
-              <Icon name="check" size={16} />
-              {saving ? (editingParty ? 'Updating...' : 'Creating...') : (editingParty ? 'Update' : 'Create')}
+              Add Party
             </button>
           </div>
         )}
-      >
-        <form id="party-form-modal" onSubmit={handleSubmit} className="admin-registry-modal-form">
-          <div className="admin-form-grid">
-            <div>
-              <label className="admin-form-label" htmlFor="party-form-name">
-                Name <span className="admin-registry-field-required" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="party-form-name"
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                required
-                className={`admin-form-input ${errors.name ? 'error' : ''}`}
-              />
-              {errors.name && (
-                <div className="admin-form-error">
-                  {errors.name}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="admin-form-label">
-                Color
-              </label>
-              <div className="admin-party-color-group">
-                <input
-                  type="color"
-                  name="color"
-                  value={formData.color}
-                  onChange={handleInputChange}
-                  className="admin-party-color-picker"
-                  aria-label="Party color"
-                />
-                <input
-                  type="text"
-                  value={formData.color}
-                  onChange={(e) => setFormData(prev => ({ ...prev, color: e.target.value }))}
-                  className="admin-party-color-input"
-                  placeholder="#2563eb"
-                  aria-label="Party color hex"
-                />
-              </div>
-            </div>
-
-            <div className="admin-form-checkbox-group">
-              <input
-                type="checkbox"
-                name="is_active"
-                checked={formData.is_active}
-                onChange={handleInputChange}
-                id="party-is-active"
-              />
-              <label htmlFor="party-is-active" className="admin-form-checkbox-label">
-                Active
-              </label>
-            </div>
-
-            <div className="admin-grid-full-width">
-              <label className="admin-form-label" htmlFor="party-form-description">
-                Description
-              </label>
-              <textarea
-                id="party-form-description"
-                name="description"
-                value={formData.description}
-                onChange={handleInputChange}
-                rows="3"
-                className="admin-form-textarea"
-              />
-            </div>
-          </div>
-
-          {errors.general && (
-            <div className="admin-form-error-box">
-              {errors.general}
-            </div>
-          )}
-        </form>
-      </Modal>
-
-      {/* Filter Tabs */}
-      <div className="admin-filter-tabs admin-registry-filters" role="group" aria-label="Filter parties">
-        {filterButtons.map(btn => (
-          <button
-            key={btn.key}
-            type="button"
-            onClick={() => setFilter(btn.key)}
-            className={`admin-filter-btn ${filter === btn.key ? 'active' : ''}`}
-          >
-            {btn.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Parties Table */}
-      {parties.length > 0 ? (
-        <div className="admin-table-wrapper admin-registry-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <SortableHeader label="NAME" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                <th>Color</th>
-                <SortableHeader label="DESCRIPTION" sortKey="description" sortConfig={sortConfig} onSort={handleSort} />
-                <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                <th className="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sortedParties.map(party => (
-
-                <tr key={party.id}>
-                  <td className="admin-table-cell-name">
-                    {party.name}
-                  </td>
-                  <td>
-                    <div className="admin-party-color-display">
-                      <div 
-                        className="admin-party-color-swatch"
-                        style={{ background: party.color || '#2563eb' }}
-                      />
-                      <span className="admin-party-color-text">
-                        {party.color || '#2563eb'}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="admin-party-description-cell">
-                    {party.description || '-'}
-                  </td>
-                  <td className="admin-table-cell-status">
-                    <span className={`admin-status-badge-table ${
-                      party.is_active ? 'admin-status-badge-active-table' : 'admin-status-badge-inactive-table'
-                    }`}>
-                      {party.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td className="admin-table-actions">
-                    <div className="admin-table-action-buttons">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(party)}
-                        className="admin-btn secondary admin-btn-small"
-                      >
-                        <Icon name="edit" size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(party.id)}
-                        className="admin-btn secondary admin-btn-danger-small"
-                      >
-                        <Icon name="trash" size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="admin-empty-card admin-registry-empty">
-          <Icon name="users" size={40} className="admin-empty-icon" />
-          <h2 className="admin-empty-title">
-            No parties yet
-          </h2>
-          <p className="admin-empty-text">
-            {filter !== 'all' ? `No ${filter} parties match this filter.` : 'Add a party to attach candidates and ballot branding.'}
-          </p>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="admin-btn primary"
-          >
-            Add party
-          </button>
-        </div>
-      )}
       </div>
     </Container>
   );

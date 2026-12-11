@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, Alert, Icon } from '../../../components/common';
+import { LoadingSpinner, Alert, Icon, PageHeader, Badge, Button } from '../../../components/common';
 import { logService } from '../../../services';
 import { formatDate } from '../../../utils/formatters';
 import '../admin.css';
@@ -266,12 +266,15 @@ const SystemLogsPage = () => {
     }
   };
 
-  const getLogColor = (type) => {
+  const getSeverityKey = (type) => {
     switch (type) {
-      case 'success': return { bg: 'rgba(34, 197, 94, 0.1)', color: '#166534', border: '#22c55e' };
-      case 'error': return { bg: 'rgba(239, 68, 68, 0.1)', color: '#991b1b', border: '#ef4444' };
-      case 'warning': return { bg: 'rgba(234, 179, 8, 0.1)', color: '#b45309', border: '#eab308' };
-      default: return { bg: 'rgba(59, 130, 246, 0.1)', color: '#1e40af', border: '#3b82f6' };
+      case 'success':
+      case 'error':
+      case 'warning':
+      case 'info':
+        return type;
+      default:
+        return 'info';
     }
   };
 
@@ -296,22 +299,20 @@ const SystemLogsPage = () => {
       ) : (
         <>
           {/* Header */}
-          <div className="admin-header">
-            <h1>
-              <Icon name="activity" size={28} className="admin-icon-primary" />
-              System Logs & Monitoring
-            </h1>
-            <div className="admin-logs-header-actions">
-              <p className="admin-logs-header-text">View system activity and monitor events</p>
-              <button
+          <PageHeader
+            title="System Logs & Monitoring"
+            subtitle="View system activity and monitor events"
+            icon={<Icon name="activity" size={22} />}
+            actions={
+              <Button
+                variant="secondary"
+                loading={isRefreshing}
                 onClick={() => loadLogs({ silent: true })}
-                disabled={isRefreshing}
-                className="admin-btn admin-btn-refresh"
               >
                 {isRefreshing ? 'Refreshing...' : 'Refresh Logs'}
-              </button>
-            </div>
-          </div>
+              </Button>
+            }
+          />
 
           {error && (
             <Alert variant="danger" dismissible onClose={() => setError('')}>
@@ -338,7 +339,7 @@ const SystemLogsPage = () => {
           )}
 
           {/* Stats */}
-          <div className="admin-stats-grid" style={{ marginBottom: '2rem' }}>
+          <div className="admin-stats-grid admin-logs-stats-grid">
             <div className="admin-stat-card">
               <div className="admin-stat-icon primary">
                 <Icon name="activity" size={24} />
@@ -437,7 +438,7 @@ const SystemLogsPage = () => {
                 <label className="admin-logs-filter-label">
                   Search
                 </label>
-                <div className="admin-flex-row" style={{ gap: '0.5rem' }}>
+                <div className="admin-flex-row admin-logs-inline-row">
                   <input
                     type="text"
                     value={searchInput}
@@ -493,13 +494,13 @@ const SystemLogsPage = () => {
           {/* Logs List */}
           {filteredLogs.length > 0 ? (
             <div className="admin-logs-list">
-              <div className="admin-card-container" style={{ marginBottom: '1rem' }}>
-                <div className="admin-flex-between" style={{ marginBottom: '0.5rem' }}>
-                  <div className="admin-logs-filters-title" style={{ margin: 0 }}>
+              <div className="admin-card-container admin-logs-grouping-card">
+                <div className="admin-flex-between admin-logs-grouping-header">
+                  <div className="admin-logs-filters-title admin-logs-grouping-title">
                     <Icon name="activity" size={18} />
                     Grouping
                   </div>
-                  <div className="admin-flex-row" style={{ gap: '0.5rem' }}>
+                  <div className="admin-flex-row admin-logs-inline-row">
                     <button
                       type="button"
                       className={`admin-btn secondary admin-btn-small ${groupBy === 'none' ? 'admin-filter-btn-active' : ''}`}
@@ -523,7 +524,7 @@ const SystemLogsPage = () => {
                     </button>
                   </div>
                 </div>
-                <div className="text-muted" style={{ fontSize: '0.85rem' }}>
+                <div className="admin-logs-grouping-hint">
                   Click a group header to expand/collapse logs.
                 </div>
               </div>
@@ -531,28 +532,21 @@ const SystemLogsPage = () => {
               {groupedLogs.map((group) => {
                 const isExpanded = groupBy === 'none' ? true : expandedGroups.has(group.key);
                 return (
-                  <div key={group.key} style={{ borderTop: '1px solid var(--border-color)' }}>
+                  <div key={group.key} className="admin-logs-group">
                     {groupBy !== 'none' && (
                       <button
                         type="button"
                         onClick={() => toggleGroup(group.key)}
-                        className="admin-btn secondary"
-                        style={{
-                          width: '100%',
-                          justifyContent: 'space-between',
-                          border: 'none',
-                          borderRadius: 0,
-                          padding: '0.9rem 1.1rem',
-                          background: 'var(--gray-50)',
-                        }}
+                        aria-expanded={isExpanded}
+                        className="admin-btn secondary admin-logs-group-toggle"
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                          <span style={{ fontWeight: 700 }}>{group.title}</span>
-                          <span className="text-muted" style={{ fontSize: '0.85rem' }}>
+                        <span className="admin-logs-group-heading">
+                          <span className="admin-logs-group-title">{group.title}</span>
+                          <span className="admin-logs-group-count">
                             ({group.logs.length})
                           </span>
                         </span>
-                        <span style={{ fontWeight: 700 }}>{isExpanded ? '−' : '+'}</span>
+                        <span className="admin-logs-group-indicator" aria-hidden="true">{isExpanded ? '−' : '+'}</span>
                       </button>
                     )}
 
@@ -560,17 +554,14 @@ const SystemLogsPage = () => {
                       <>
                         {group.logs.map((log) => {
                           const severity = getSeverity(log);
-                          const colors = getLogColor(severity);
+                          const severityKey = getSeverityKey(severity);
                           return (
                             <div
                               key={log.id}
                               className="admin-logs-item"
                             >
-                              <div
-                                className="admin-logs-icon-container"
-                                style={{ background: colors.bg, color: colors.color }}
-                              >
-                                {getLogIcon(severity)}
+                              <div className={`admin-logs-icon-container severity-${severityKey}`}>
+                                {getLogIcon(severityKey)}
                               </div>
 
                               <div className="admin-logs-content">
@@ -595,12 +586,13 @@ const SystemLogsPage = () => {
                                 </div>
                               </div>
 
-                              <div
+                              <Badge
+                                soft
+                                variant={severityKey === 'error' ? 'danger' : severityKey}
                                 className="admin-logs-severity-badge"
-                                style={{ background: colors.bg, color: colors.color }}
                               >
                                 {severity}
-                              </div>
+                              </Badge>
                             </div>
                           );
                         })}

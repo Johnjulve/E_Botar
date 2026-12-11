@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Form, Row, Col, Spinner } from 'react-bootstrap';
 import { Container } from '../../../components/layout';
-import { Button, Modal, Icon, LoadingSpinner, Alert, ToastNotification } from '../../../components/common';
+import { Button, Modal, Icon, LoadingSpinner, Alert, ToastNotification, PageHeader } from '../../../components/common';
 import { useAuth } from '../../../hooks/useAuth';
 import { useBranding } from '../../../hooks/useBranding';
 import systemService from '../../../services/systemService';
@@ -347,19 +347,13 @@ const BrandingSettingsPage = () => {
 
   return (
     <Container className="branding-settings-page">
-      {/* Top Header Card */}
-      <div className="branding-header-card">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-          <div>
-            <h1 className="branding-header-title">
-              <Icon name="palette" size={26} />
-              Multi-Institution Branding & Custom Theming
-            </h1>
-            <p className="branding-header-subtitle">
-              Manage institution identity, university presets, primary logo, and dynamic real-time color palettes across all voter views.
-            </p>
-          </div>
-          <div className="d-flex gap-2 align-items-center">
+      {/* Top Header */}
+      <PageHeader
+        title="Multi-Institution Branding & Custom Theming"
+        subtitle="Manage institution identity, university presets, primary logo, and dynamic real-time color palettes across all voter views."
+        icon={<Icon name="palette" size={22} />}
+        actions={
+          <>
             <Button
               variant="outline-secondary"
               onClick={() => setShowResetModal(true)}
@@ -381,9 +375,9 @@ const BrandingSettingsPage = () => {
                 'Save Branding Settings'
               )}
             </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Floating Popup Toast Notifications */}
       <ToastNotification
@@ -407,7 +401,7 @@ const BrandingSettingsPage = () => {
           <span className="branding-preview-badge">
             <Icon name="check-circle" size={14} /> Live Dynamic Preview
           </span>
-          <span className="text-muted" style={{ fontSize: '0.825rem' }}>
+          <span className="branding-preview-meta">
             Colors and typography automatically adapt across the application
           </span>
         </div>
@@ -420,10 +414,9 @@ const BrandingSettingsPage = () => {
               const isDefault = !formData.institution_logo_url && (!formData.institution_name || formData.institution_name.toLowerCase() === 'e-botar');
               return (
                 <div
-                  className={`mockup-navbar-preview ${isDefault ? 'mockup-navbar-default-ebotar' : ''}`}
+                  className={`mockup-navbar-preview mockup-navbar-preview-themed ${isDefault ? 'mockup-navbar-default-ebotar' : ''}`}
                   style={{
                     background: `linear-gradient(135deg, ${formData.primary_color} 0%, ${formData.primary_color}dd 100%)`,
-                    color: '#ffffff',
                   }}
                 >
                   <img
@@ -450,26 +443,16 @@ const BrandingSettingsPage = () => {
           <div className="branding-mockup-card">
             <h6>Simulated Voting Ballot Card</h6>
             <div
-              style={{
-                border: `2px solid ${formData.primary_color}`,
-                borderRadius: '8px',
-                padding: '0.85rem',
-                backgroundColor: '#ffffff',
-              }}
+              className="branding-mockup-ballot"
+              style={{ borderColor: formData.primary_color }}
             >
               <div className="d-flex justify-content-between align-items-center mb-2">
-                <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>
+                <span className="branding-mockup-ballot-title">
                   Student Council President
                 </span>
                 <span
-                  style={{
-                    fontSize: '0.7rem',
-                    fontWeight: 600,
-                    color: formData.primary_color,
-                    background: 'var(--primary-soft-bg, #ecfdf5)',
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '4px',
-                  }}
+                  className="branding-mockup-ballot-badge"
+                  style={{ color: formData.primary_color }}
                 >
                   1 Choice Max
                 </span>
@@ -477,29 +460,15 @@ const BrandingSettingsPage = () => {
               <div className="d-flex gap-2 align-items-center">
                 <button
                   type="button"
-                  style={{
-                    backgroundColor: formData.primary_color,
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    padding: '0.35rem 0.75rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                  }}
+                  className="branding-mockup-btn branding-mockup-btn-primary"
+                  style={{ backgroundColor: formData.primary_color }}
                 >
                   Select Candidate
                 </button>
                 <button
                   type="button"
-                  style={{
-                    backgroundColor: formData.secondary_color,
-                    color: '#0f172a',
-                    border: 'none',
-                    borderRadius: '6px',
-                    padding: '0.35rem 0.75rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                  }}
+                  className="branding-mockup-btn branding-mockup-btn-secondary"
+                  style={{ backgroundColor: formData.secondary_color }}
                 >
                   Cast Vote
                 </button>
@@ -525,7 +494,7 @@ const BrandingSettingsPage = () => {
               + Save Current as Preset
             </Button>
           </div>
-          <p className="text-muted mb-3" style={{ fontSize: '0.9rem' }}>
+          <p className="branding-section-desc">
             Switch between client configurations (e.g. Surigao del Norte State University) or create custom institutional presets. Any preset can be deleted when no longer needed.
           </p>
 
@@ -589,7 +558,7 @@ const BrandingSettingsPage = () => {
                   onChange={(e) => handleInputChange('primary_color', e.target.value)}
                 />
               </div>
-              <small className="text-muted d-block mt-2" style={{ fontSize: '0.8rem' }}>
+              <small className="branding-helper-text">
                 Used for primary buttons, active links, header banners, topbars, and key badges.
               </small>
             </div>
@@ -610,7 +579,7 @@ const BrandingSettingsPage = () => {
                   onChange={(e) => handleInputChange('secondary_color', e.target.value)}
                 />
               </div>
-              <small className="text-muted d-block mt-2" style={{ fontSize: '0.8rem' }}>
+              <small className="branding-helper-text">
                 Used for the desktop & mobile navigation sidebar, secondary badges, and active highlights.
               </small>
             </div>
@@ -623,7 +592,7 @@ const BrandingSettingsPage = () => {
             <Icon name="shield" size={20} />
             Institutional Identity & Information
           </h2>
-          <p className="text-muted mb-3" style={{ fontSize: '0.9rem' }}>
+          <p className="branding-section-desc">
             Customize the name and credentials of the academic institution using the platform.
           </p>
 
@@ -723,7 +692,7 @@ const BrandingSettingsPage = () => {
             <Icon name="image" size={20} />
             Institutional Brand Asset (Logo & Favicon)
           </h2>
-          <p className="text-muted mb-3" style={{ fontSize: '0.9rem' }}>
+          <p className="branding-section-desc">
             Upload your institution’s high-resolution logo. The uploaded asset serves as both the primary navigation brand logo and the browser tab Favicon. Large files exceeding 2MB will be automatically compressed before saving. Available uploaded logos are saved in your asset library to avoid duplicate uploads.
           </p>
 
@@ -749,7 +718,7 @@ const BrandingSettingsPage = () => {
                 <input
                   type="file"
                   ref={fileInputRef}
-                  style={{ display: 'none' }}
+                  className="branding-file-input-hidden"
                   accept=".png,.jpg,.jpeg,.svg,.webp"
                   onChange={handleLogoUpload}
                 />
@@ -774,7 +743,7 @@ const BrandingSettingsPage = () => {
                       </>
                     )}
                   </Button>
-                  <small className="text-muted text-center" style={{ fontSize: '0.75rem' }}>
+                  <small className="branding-upload-hint">
                     Auto-compressed if &gt; 2MB. Deduplicated automatically.
                   </small>
                 </div>
@@ -801,7 +770,7 @@ const BrandingSettingsPage = () => {
                     <div className="empty-icon-wrap mb-2 text-muted">
                       <Icon name="image" size={32} />
                     </div>
-                    <p className="text-muted mb-1 fw-semibold" style={{ fontSize: '0.875rem' }}>
+                    <p className="branding-empty-title">
                       No custom logos uploaded yet
                     </p>
                     <small className="text-muted">
@@ -853,8 +822,7 @@ const BrandingSettingsPage = () => {
                                   variant="outline-success"
                                   size="sm"
                                   disabled
-                                  className="w-100 py-1"
-                                  style={{ fontSize: '0.78rem' }}
+                                  className="w-100 py-1 branding-asset-action-btn"
                                 >
                                   ✓ Active Logo
                                 </Button>
@@ -862,8 +830,7 @@ const BrandingSettingsPage = () => {
                                 <Button
                                   variant="outline-primary"
                                   size="sm"
-                                  className="w-100 py-1"
-                                  style={{ fontSize: '0.78rem' }}
+                                  className="w-100 py-1 branding-asset-action-btn"
                                   onClick={() => handleActivateAsset(asset)}
                                   disabled={activatingAssetId === asset.id}
                                 >
@@ -950,7 +917,7 @@ const BrandingSettingsPage = () => {
         <p>
           Are you sure you want to reset all branding settings, color schemes, and institutional assets back to the canonical <strong>E-Botar</strong> defaults?
         </p>
-        <p className="text-muted" style={{ fontSize: '0.875rem' }}>
+        <p className="branding-modal-note">
           This action will restore the generic <strong>E-Botar</strong> identity and default system logo (<code>logo.png</code>). Client presets like <strong>Surigao del Norte State University (SNSU)</strong> will remain available in the presets list.
         </p>
         <div className="d-flex justify-content-end gap-2 mt-4">

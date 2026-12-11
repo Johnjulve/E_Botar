@@ -1,0 +1,1052 @@
+/**
+ * Admin Elections Stylesheet
+ * Material 3 tonal surface design for ElectionManagementPage and ElectionFormPage
+ * Scoped strictly under .admin-elections-page and .admin-election-form-page
+ */
+
+/* ==================== Shared Page Layout ==================== */
+.admin-elections-page,
+.admin-election-form-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-bottom: var(--spacing-2xl);
+}
+
+.admin-elections-page .app-page-header,
+.admin-election-form-page .app-page-header {
+  margin-bottom: 0;
+}
+
+/* ==================== Section Sub-Nav Pill Tabs ==================== */
+.admin-elections-page .admin-elections-subnav {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  align-self: flex-start;
+}
+
+.admin-elections-page .admin-elections-subnav-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.375rem var(--spacing-md);
+  border-radius: var(--radius-full);
+  color: var(--on-surface-variant);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  transition: background-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-elections-page .admin-elections-subnav-tab:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.admin-elections-page .admin-elections-subnav-tab:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.admin-elections-page .admin-elections-subnav-tab.active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.admin-elections-page .admin-elections-subnav-tab.active:hover {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+/* ==================== Toolbar (Search + Filter Tabs) ==================== */
+.admin-elections-page .admin-elections-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.admin-elections-page .admin-elections-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+  max-width: 440px;
+  min-width: 0;
+}
+
+.admin-elections-page .admin-elections-search-icon {
+  position: absolute;
+  left: 0.875rem;
+  color: var(--on-surface-variant);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.admin-elections-page .admin-elections-search-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 2.25rem 0.5rem 2.5rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  transition: border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-elections-page .admin-elections-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.admin-elections-page .admin-elections-search-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-elections-page .admin-elections-search-clear {
+  position: absolute;
+  right: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-elections-page .admin-elections-search-clear:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.admin-elections-page .admin-elections-search-clear:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.admin-elections-page .admin-elections-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.admin-elections-page .admin-elections-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 38px;
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface-variant);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-elections-page .admin-elections-filter-btn:hover {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+}
+
+.admin-elections-page .admin-elections-filter-btn:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.admin-elections-page .admin-elections-filter-btn.active {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ==================== Elections Grid & Cards ==================== */
+.admin-elections-page .admin-elections-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.admin-elections-page .admin-election-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  transition: border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-elections-page .admin-election-card:hover {
+  border-color: var(--outline-variant);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-elections-page .admin-election-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.admin-elections-page .admin-election-card-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-elections-page .admin-election-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.admin-elections-page .admin-election-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.admin-elections-page .admin-election-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1875rem 0.5625rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.admin-elections-page .admin-election-type-badge--usc {
+  border: 1px solid var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+}
+
+.admin-elections-page .admin-election-type-badge--dept {
+  border: 1px solid var(--info-soft-border);
+  background: var(--info-soft-bg);
+  color: var(--info-soft-text);
+}
+
+.admin-elections-page .admin-election-description {
+  margin: var(--spacing-xs) 0 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+/* Status Badges */
+.admin-elections-page .admin-election-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6875rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.admin-elections-page .admin-election-status--active {
+  border: 1px solid var(--success-soft-border);
+  background: var(--success-soft-bg);
+  color: var(--success-soft-text);
+}
+
+.admin-elections-page .admin-election-status--upcoming {
+  border: 1px solid var(--info-soft-border);
+  background: var(--info-soft-bg);
+  color: var(--info-soft-text);
+}
+
+.admin-elections-page .admin-election-status--paused {
+  border: 1px solid var(--warning-soft-border);
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text);
+}
+
+.admin-elections-page .admin-election-status--inactive {
+  border: 1px solid var(--warning-soft-alt-border);
+  background: var(--warning-soft-alt-bg);
+  color: var(--warning-soft-text-strong);
+}
+
+.admin-elections-page .admin-election-status--finished,
+.admin-elections-page .admin-election-status--neutral {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+
+/* Schedule Rows */
+.admin-elections-page .admin-election-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: 0.6875rem var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-elections-page .admin-election-schedule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+}
+
+.admin-elections-page .admin-election-schedule-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--on-surface-variant);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-elections-page .admin-election-schedule-value {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+}
+
+/* Metric Chips */
+.admin-elections-page .admin-election-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.admin-elections-page .admin-election-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.6875rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-elections-page .admin-election-metric-chip strong {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-elections-page .admin-election-metric-chip--votes {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+}
+
+.admin-elections-page .admin-election-metric-chip--votes strong {
+  color: var(--primary-soft-text);
+}
+
+/* Card Actions */
+.admin-elections-page .admin-election-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: auto;
+  padding-top: var(--spacing-md);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+/* Empty State */
+.admin-elections-page .admin-elections-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-elections-page .admin-elections-empty-icon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  margin-bottom: var(--spacing-xs);
+}
+
+.admin-elections-page .admin-elections-empty-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-elections-page .admin-elections-empty-text {
+  max-width: 420px;
+  margin: 0 0 var(--spacing-sm);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+/* ==================== Election Form Page ==================== */
+.admin-election-form-page .admin-election-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.admin-election-form-page .admin-election-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-election-form-page .admin-election-section-heading {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.admin-election-form-page .admin-election-section-desc {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+/* Info & Preview Banners */
+.admin-election-form-page .admin-election-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-election-form-page .admin-election-banner--preview {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+}
+
+.admin-election-form-page .admin-election-banner-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-election-form-page .admin-election-banner-text {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.admin-election-form-page .admin-election-preview-label {
+  margin: 0;
+  color: var(--primary-soft-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-election-form-page .admin-election-preview-value {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Form Fields & Grids */
+.admin-election-form-page .admin-election-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.admin-election-form-page .admin-election-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.admin-election-form-page .admin-election-field .form-label {
+  margin-bottom: 0;
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-election-form-page .admin-election-field .form-control,
+.admin-election-form-page .admin-election-field .form-select {
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+}
+
+.admin-election-form-page .admin-election-field .form-control:disabled,
+.admin-election-form-page .admin-election-field .form-select:disabled {
+  background-color: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  cursor: not-allowed;
+}
+
+.admin-election-form-page .admin-election-field-help {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+/* Election Type Radio Cards */
+.admin-election-form-page .admin-election-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.admin-election-form-page .admin-election-type-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-lowest);
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-election-form-page .admin-election-type-card:hover:not(.is-disabled):not(.is-selected) {
+  border-color: var(--outline);
+  background: var(--surface-container-low);
+}
+
+.admin-election-form-page .admin-election-type-card:focus-within {
+  box-shadow: var(--focus-ring);
+  border-color: var(--primary-color);
+}
+
+.admin-election-form-page .admin-election-type-card.is-selected {
+  border-color: var(--primary-color);
+  background: var(--primary-soft-bg);
+}
+
+.admin-election-form-page .admin-election-type-card.is-disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.admin-election-form-page .admin-election-type-radio {
+  margin-top: 0.2rem;
+  accent-color: var(--primary-color);
+  flex-shrink: 0;
+}
+
+.admin-election-form-page .admin-election-type-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.admin-election-form-page .admin-election-type-title {
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-election-form-page .admin-election-type-subtitle {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+/* Position Selection Cards */
+.admin-election-form-page .admin-election-positions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--spacing-sm);
+}
+
+.admin-election-form-page .admin-election-position-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: 0.875rem var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-lowest);
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-election-form-page .admin-election-position-card:hover:not(.is-disabled):not(.is-selected) {
+  border-color: var(--outline);
+  background: var(--surface-container-low);
+}
+
+.admin-election-form-page .admin-election-position-card:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-election-form-page .admin-election-position-card.is-selected {
+  border-color: var(--primary-color);
+  background: var(--primary-soft-bg);
+}
+
+.admin-election-form-page .admin-election-position-card.is-disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.admin-election-form-page .admin-election-position-checkbox {
+  margin-top: 0.2rem;
+  accent-color: var(--primary-color);
+  flex-shrink: 0;
+}
+
+.admin-election-form-page .admin-election-position-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.admin-election-form-page .admin-election-position-name {
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-election-form-page .admin-election-position-card.is-selected .admin-election-position-name {
+  color: var(--primary-soft-text);
+}
+
+.admin-election-form-page .admin-election-position-desc {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.admin-election-form-page .admin-election-empty-positions {
+  padding: var(--spacing-md);
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.admin-election-form-page .admin-election-selected-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  align-self: flex-start;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--primary-soft-border);
+  border-radius: var(--radius-full);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Form Footer Actions */
+.admin-election-form-page .admin-election-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-sm);
+}
+
+.admin-election-form-page .admin-election-form-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* ==================== Shared Registry Table (Parties & Positions) ==================== */
+.admin-elections-page .admin-elections-table-card {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  overflow: hidden;
+}
+
+.admin-elections-page .admin-elections-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-elections-page .admin-elections-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.admin-elections-page .admin-elections-table thead th {
+  padding: 0.875rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-elections-page .admin-elections-table thead th.text-center,
+.admin-elections-page .admin-elections-table .admin-table-cell-center {
+  text-align: center;
+}
+
+.admin-elections-page .admin-elections-table thead th.text-right,
+.admin-elections-page .admin-elections-table .admin-table-cell-right {
+  text-align: right;
+}
+
+.admin-elections-page .admin-elections-table tbody td {
+  padding: 0.875rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  color: var(--on-surface);
+  vertical-align: middle;
+}
+
+.admin-elections-page .admin-elections-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-elections-page .admin-elections-table tbody tr {
+  transition: background-color var(--transition-state);
+}
+
+.admin-elections-page .admin-elections-table tbody tr:hover {
+  background: var(--surface-container-low);
+}
+
+.admin-elections-page .admin-table-cell-order {
+  width: 4.5rem;
+  text-align: center;
+  color: var(--on-surface-variant);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-elections-page .admin-table-cell-name {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-elections-page .admin-table-cell-desc {
+  max-width: 360px;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.admin-elections-page .admin-table-cell-num {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-elections-page .admin-table-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+  flex-wrap: nowrap;
+}
+
+.admin-elections-page .admin-table-icon-btn {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0.375rem 0.5rem;
+}
+
+/* Party Color Swatch Cell */
+.admin-elections-page .admin-party-color-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.admin-elections-page .admin-party-swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.admin-elections-page .admin-party-hex {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+/* ==================== Registry Modals (Parties & Positions) ==================== */
+.admin-elections-modal .modal-content {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+}
+
+.admin-elections-modal .modal-header {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-elections-modal .modal-title {
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-elections-modal .modal-body {
+  padding: var(--spacing-lg);
+}
+
+.admin-elections-modal .modal-footer {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-elections-modal .admin-elections-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.admin-elections-modal .admin-elections-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.admin-elections-modal .admin-elections-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.admin-elections-modal .admin-elections-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.admin-elections-modal .admin-elections-modal-field--full {
+  grid-column: 1 / -1;
+}
+
+.admin-elections-modal .admin-elections-modal-field .form-label {
+  margin-bottom: 0;
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-elections-modal .admin-elections-modal-field .form-control {
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+}
+
+.admin-elections-modal .admin-elections-modal-field .form-control.is-invalid {
+  border-color: var(--danger-color);
+}
+
+.admin-elections-modal .admin-elections-modal-required {
+  color: var(--danger-color);
+}
+
+.admin-elections-modal .admin-elections-modal-error {
+  color: var(--danger-soft-text);
+  font-size: var(--font-size-xs);
+}
+
+.admin-elections-modal .admin-elections-modal-alert {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--danger-soft-border);
+  border-radius: var(--radius-lg);
+  background: var(--danger-soft-bg);
+  color: var(--danger-soft-text);
+  font-size: var(--font-size-sm);
+}
+
+.admin-elections-modal .admin-elections-modal-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  align-self: flex-start;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  cursor: pointer;
+}
+
+.admin-elections-modal .admin-elections-modal-checkbox:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-elections-modal .admin-elections-modal-checkbox input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--primary-color);
+}
+
+.admin-elections-modal .admin-elections-modal-checkbox span {
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-elections-modal .admin-party-color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.admin-elections-modal .admin-party-color-native {
+  width: 2.5rem;
+  height: 2.375rem;
+  padding: 0.1875rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-lowest);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ==================== Responsive Breakpoints ==================== */
+@media (max-width: 992px) {
+  .admin-elections-page .admin-elections-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-elections-page .admin-elections-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-elections-page .admin-elections-search {
+    max-width: none;
+    flex: 1 1 auto;
+  }
+
+  .admin-election-form-page .admin-election-field-grid,
+  .admin-election-form-page .admin-election-type-grid,
+  .admin-elections-modal .admin-elections-modal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 576px) {
+  .admin-elections-page .admin-election-card,
+  .admin-election-form-page .admin-election-section {
+    padding: var(--spacing-md);
+  }
+
+  .admin-elections-page .admin-elections-table thead th,
+  .admin-elections-page .admin-elections-table tbody td {
+    padding: 0.6875rem 0.75rem;
+  }
+
+  .admin-elections-page .admin-election-schedule-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+
+  .admin-elections-page .admin-election-schedule-value {
+    text-align: left;
+  }
+
+  .admin-election-form-page .admin-election-form-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .admin-election-form-page .admin-election-form-footer-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-elections-modal .admin-elections-modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

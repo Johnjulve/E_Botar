@@ -6,10 +6,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, Alert, Icon } from '../../../components/common';
+import { LoadingSpinner, Alert, Icon, PageHeader } from '../../../components/common';
 import { useAuth } from '../../../hooks/useAuth';
 import { electionService, programService } from '../../../services';
-import '../admin.css';
+import '../admin-elections.css';
 
 const ElectionFormPage = () => {
   const { id } = useParams();
@@ -257,312 +257,356 @@ const ElectionFormPage = () => {
 
   return (
     <Container>
-      {/* Header */}
-      <div className="admin-header">
-        <Link to="/admin/elections" className="admin-btn secondary admin-election-back-btn">
-          <Icon name="arrow" size={16} />
-          Back to Elections
-        </Link>
-        <h1>{isEdit ? 'Edit Election' : 'Create New Election'}</h1>
-        <p>
-          {isEdit
-            ? 'You can update the description and extend the end date only. Schedule, type, and positions are fixed.'
-            : 'Set up a new election with positions'}
-        </p>
-      </div>
+      <div className="admin-election-form-page">
+        <PageHeader
+          title={isEdit ? 'Edit Election' : 'Create New Election'}
+          subtitle={
+            isEdit
+              ? 'You can update the description and extend the end date only. Schedule, type, and positions are fixed.'
+              : 'Set up a new election with positions'
+          }
+          icon={<Icon name="calendar" size={22} />}
+          actions={
+            <Link to="/admin/elections" className="btn btn-secondary btn-sm">
+              <Icon name="chevronLeft" size={16} />
+              Back to Elections
+            </Link>
+          }
+        />
 
-      {error && (
-        <Alert variant="danger" dismissible onClose={() => setError('')}>
-          {error}
-        </Alert>
-      )}
-      
-      {success && (
-        <Alert variant="success">{success}</Alert>
-      )}
+        {error && (
+          <Alert variant="danger" dismissible onClose={() => setError('')}>
+            {error}
+          </Alert>
+        )}
 
-      <form onSubmit={handleSubmit}>
-        {/* Basic Info */}
-        <div className="admin-election-form-section">
-          <h5 className="admin-election-section-title">
-            Election Details
-          </h5>
+        {success && (
+          <Alert variant="success">{success}</Alert>
+        )}
 
-          {/* School Year Section */}
-            <div className="admin-election-info-box">
-              <p className="admin-election-info-title">
-                Academic Year: AY {formData.start_year}-{formData.end_year}
+        <form onSubmit={handleSubmit} className="admin-election-form">
+          {/* Basic Info */}
+          <section className="admin-election-section">
+            <h2 className="admin-election-section-heading">
+              Election Details
+            </h2>
+
+            {/* School Year Banner */}
+            <div className="admin-election-banner">
+              <p className="admin-election-banner-title">
+                Academic Year:{' '}
+                <span className="font-mono-tabular">
+                  AY {formData.start_year}-{formData.end_year}
+                </span>
               </p>
-              <p className="admin-election-info-text">
+              <p className="admin-election-banner-text">
                 {isEdit
                   ? 'Title, academic year, type, positions, and start time are locked. Extend end time only if needed.'
                   : 'The election title will be auto-generated based on the election type and academic year you select below.'}
               </p>
             </div>
 
-          <div className="admin-election-form-grid">
-            <div>
-              <label className="admin-election-form-label">
-                Start Year *
-              </label>
-              <input
-                type="number"
-                name="start_year"
-                value={formData.start_year}
-                onChange={handleChange}
-                min="2000"
-                max="2100"
-                required={!isEdit}
-                disabled={isEdit}
-                className="admin-election-form-input"
-                placeholder="e.g., 2025"
-              />
-
-              <small className="admin-election-form-help">
-                First year of the school year
-              </small>
-            </div>
-
-            <div>
-              <label className="admin-election-form-label">
-                End Year *
-              </label>
-              <input
-                type="number"
-                name="end_year"
-                value={formData.end_year}
-                onChange={handleChange}
-                min="2000"
-                max="2100"
-                required
-                disabled
-                className="admin-election-form-input"
-                placeholder="Auto-filled"
-              />
-              <small className="admin-election-form-help">
-                Auto-filled (Start Year + 1)
-              </small>
-            </div>
-          </div>
-
-          <div style={{ marginBottom: '1.25rem' }}>
-            <label className="admin-election-form-label">
-              Description
-            </label>
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              rows="3"
-              className="admin-election-form-textarea"
-              placeholder="Brief description of the election..."
-            />
-          </div>
-
-          {/* Election Type Selection */}
-          <div style={{ marginBottom: '1.25rem' }}>
-            <label className="admin-election-form-label-spaced">
-              Election Type / Council Type *
-            </label>
-            <div className="admin-election-type-group">
-              <label className={`admin-election-type-label ${formData.election_type === 'university' ? 'admin-election-type-label-active' : ''}`}>
+            <div className="admin-election-field-grid">
+              <div className="admin-election-field">
+                <label htmlFor="election-start-year" className="form-label">
+                  Start Year *
+                </label>
                 <input
-                  type="radio"
-                  name="election_type"
-                  value="university"
-                  checked={formData.election_type === 'university'}
+                  id="election-start-year"
+                  type="number"
+                  name="start_year"
+                  value={formData.start_year}
                   onChange={handleChange}
+                  min="2000"
+                  max="2100"
+                  required={!isEdit}
                   disabled={isEdit}
-                  className="admin-election-type-radio"
+                  className="form-control font-mono-tabular"
+                  placeholder="e.g., 2025"
                 />
-                <div className="admin-election-type-content">
-                  <div className="admin-election-type-title">University Student Council (USC)</div>
-                  <small className="admin-election-type-subtitle">All students can vote</small>
-                </div>
-              </label>
-              <label className={`admin-election-type-label ${formData.election_type === 'department' ? 'admin-election-type-label-active' : ''}`}>
+                <small className="admin-election-field-help">
+                  First year of the school year
+                </small>
+              </div>
+
+              <div className="admin-election-field">
+                <label htmlFor="election-end-year" className="form-label">
+                  End Year *
+                </label>
                 <input
-                  type="radio"
-                  name="election_type"
-                  value="department"
-                  checked={formData.election_type === 'department'}
+                  id="election-end-year"
+                  type="number"
+                  name="end_year"
+                  value={formData.end_year}
                   onChange={handleChange}
-                  disabled={isEdit}
-                  className="admin-election-type-radio"
+                  min="2000"
+                  max="2100"
+                  required
+                  disabled
+                  className="form-control font-mono-tabular"
+                  placeholder="Auto-filled"
                 />
-                <div className="admin-election-type-content">
-                  <div className="admin-election-type-title">Department Election</div>
-                  <small className="admin-election-type-subtitle">Specific department only</small>
-                </div>
-              </label>
+                <small className="admin-election-field-help">
+                  Auto-filled (Start Year + 1)
+                </small>
+              </div>
             </div>
-          </div>
 
-          {/* Title Preview */}
-          <div className="admin-election-title-preview">
-            <p className="admin-election-title-preview-label">
-              Election Title Preview (Auto-generated):
-            </p>
-            <p className="admin-election-title-preview-text">
-              {getTitlePreview() || 'Enter start and end year to see title preview'}
-            </p>
-          </div>
-
-          {/* Department Selection (only for Department Election) */}
-          {formData.election_type === 'department' && (
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label className="admin-election-form-label">
-                Department *
+            <div className="admin-election-field">
+              <label htmlFor="election-description" className="form-label">
+                Description
               </label>
-              <select
-                name="allowed_department_code"
-                value={formData.allowed_department_code || ''}
+              <textarea
+                id="election-description"
+                name="description"
+                value={formData.description}
                 onChange={handleChange}
-                required={formData.election_type === 'department'}
-                disabled={isEdit}
-                className="admin-election-form-select"
+                rows="3"
+                className="form-control"
+                placeholder="Brief description of the election..."
+              />
+            </div>
+
+            {/* Election Type Selection */}
+            <div className="admin-election-field">
+              <span className="form-label" id="election-type-group-label">
+                Election Type / Council Type *
+              </span>
+              <div
+                className="admin-election-type-grid"
+                role="radiogroup"
+                aria-labelledby="election-type-group-label"
               >
-                <option value="">Select Department</option>
-                {departments.map(dept => (
-                  <option key={dept.code} value={dept.code}>
-                    {dept.name} ({dept.code})
-                  </option>
-                ))}
-              </select>
-              <small className="admin-election-form-help">
-                Only students from the selected department can vote and apply as candidates.
-              </small>
-            </div>
-          )}
-
-          <div className="admin-election-form-grid-dates">
-            <div>
-              <label className="admin-election-form-label">
-                Start Date & Time *
-              </label>
-              <input
-                type="datetime-local"
-                name="start_date"
-                value={formData.start_date}
-                onChange={handleChange}
-                required={!isEdit}
-                disabled={isEdit}
-                className="admin-election-form-input"
-              />
-            </div>
-
-            <div>
-              <label className="admin-election-form-label">
-                End Date & Time *{isEdit ? ' (extend only)' : ''}
-              </label>
-              <input
-                type="datetime-local"
-                name="end_date"
-                value={formData.end_date}
-                onChange={handleChange}
-                required
-                min={isEdit && originalEndDateRef.current ? originalEndDateRef.current.slice(0, 16) : undefined}
-                className="admin-election-form-input"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Positions Selection */}
-        <div className="admin-election-form-section">
-          <h5 className="admin-election-positions-section-title">
-            Select Positions *
-          </h5>
-          
-          <p className="admin-election-positions-description">
-            {isEdit
-              ? 'Positions cannot be changed after the election is created.'
-              : 'Choose which positions will be contested in this election. You can select multiple positions.'}
-          </p>
-
-          {availablePositions.length === 0 ? (
-            <div className="admin-election-no-positions">
-              <p className="admin-election-no-positions-text">
-                No positions available. Please create positions first in the Position Management section.
-              </p>
-            </div>
-          ) : (
-            <div className="admin-election-positions-grid">
-              {availablePositions.map((position) => (
                 <label
-                  key={position.id}
-                  className={`admin-election-position-label ${selectedPositionIds.includes(position.id) ? 'admin-election-position-label-selected' : ''}`}
-                  onMouseEnter={(e) => {
-                    if (!selectedPositionIds.includes(position.id)) {
-                      e.currentTarget.style.borderColor = '#9ca3af';
-                      e.currentTarget.style.background = '#f9fafb';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!selectedPositionIds.includes(position.id)) {
-                      e.currentTarget.style.borderColor = '#d1d5db';
-                      e.currentTarget.style.background = 'white';
-                    }
-                  }}
+                  className={`admin-election-type-card ${
+                    formData.election_type === 'university' ? 'is-selected' : ''
+                  } ${isEdit ? 'is-disabled' : ''}`}
                 >
                   <input
-                    type="checkbox"
-                    checked={selectedPositionIds.includes(position.id)}
-                    onChange={() => togglePositionSelection(position.id)}
+                    type="radio"
+                    name="election_type"
+                    value="university"
+                    checked={formData.election_type === 'university'}
+                    onChange={handleChange}
                     disabled={isEdit}
-                    className="admin-election-position-checkbox"
+                    className="admin-election-type-radio"
                   />
-                  <div className="admin-election-position-content">
-                    <div className="admin-election-position-name">
-                      {position.name}
+                  <div className="admin-election-type-content">
+                    <div className="admin-election-type-title">
+                      University Student Council (USC)
                     </div>
-                    {position.description && (
-                      <div className="admin-election-position-description">
-                        {position.description}
-                      </div>
-                    )}
+                    <small className="admin-election-type-subtitle">
+                      All students can vote
+                    </small>
                   </div>
                 </label>
-              ))}
-            </div>
-          )}
 
-          {selectedPositionIds.length > 0 && (
-            <div className="admin-election-selected-count">
-              ✓ {selectedPositionIds.length} position{selectedPositionIds.length > 1 ? 's' : ''} selected
+                <label
+                  className={`admin-election-type-card ${
+                    formData.election_type === 'department' ? 'is-selected' : ''
+                  } ${isEdit ? 'is-disabled' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="election_type"
+                    value="department"
+                    checked={formData.election_type === 'department'}
+                    onChange={handleChange}
+                    disabled={isEdit}
+                    className="admin-election-type-radio"
+                  />
+                  <div className="admin-election-type-content">
+                    <div className="admin-election-type-title">
+                      Department Election
+                    </div>
+                    <small className="admin-election-type-subtitle">
+                      Specific department only
+                    </small>
+                  </div>
+                </label>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Submit Buttons */}
-        <div className="admin-election-submit-buttons">
-          <Link to="/admin/elections" className="admin-btn secondary">
-            Cancel
-          </Link>
-          <div className="admin-election-submit-actions">
-            {isEdit && isAdmin && (
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={submitting || deleting}
-                className="admin-btn danger"
-                title="Delete this election (superuser only)"
-              >
-                <Icon name="trash" size={16} />
-                {deleting ? 'Deleting...' : 'Delete Election'}
-              </button>
+            {/* Title Preview */}
+            <div className="admin-election-banner admin-election-banner--preview">
+              <p className="admin-election-preview-label">
+                Election Title Preview (Auto-generated)
+              </p>
+              <p className="admin-election-preview-value">
+                {getTitlePreview() || 'Enter start and end year to see title preview'}
+              </p>
+            </div>
+
+            {/* Department Selection (only for Department Election) */}
+            {formData.election_type === 'department' && (
+              <div className="admin-election-field">
+                <label htmlFor="election-department" className="form-label">
+                  Department *
+                </label>
+                <select
+                  id="election-department"
+                  name="allowed_department_code"
+                  value={formData.allowed_department_code || ''}
+                  onChange={handleChange}
+                  required={formData.election_type === 'department'}
+                  disabled={isEdit}
+                  className="form-select"
+                >
+                  <option value="">Select Department</option>
+                  {departments.map(dept => (
+                    <option key={dept.code} value={dept.code}>
+                      {dept.name} ({dept.code})
+                    </option>
+                  ))}
+                </select>
+                <small className="admin-election-field-help">
+                  Only students from the selected department can vote and apply as candidates.
+                </small>
+              </div>
             )}
-            <button
-              type="submit"
-              disabled={submitting || deleting}
-              className="admin-btn primary"
-            >
-              <Icon name="save" size={16} />
-              {submitting ? 'Saving...' : isEdit ? 'Update Election' : 'Create Election'}
-            </button>
+
+            <div className="admin-election-field-grid">
+              <div className="admin-election-field">
+                <label htmlFor="election-start-date" className="form-label">
+                  Start Date &amp; Time *
+                </label>
+                <input
+                  id="election-start-date"
+                  type="datetime-local"
+                  name="start_date"
+                  value={formData.start_date}
+                  onChange={handleChange}
+                  required={!isEdit}
+                  disabled={isEdit}
+                  className="form-control font-mono-tabular"
+                />
+              </div>
+
+              <div className="admin-election-field">
+                <label htmlFor="election-end-date" className="form-label">
+                  End Date &amp; Time *{isEdit ? ' (extend only)' : ''}
+                </label>
+                <input
+                  id="election-end-date"
+                  type="datetime-local"
+                  name="end_date"
+                  value={formData.end_date}
+                  onChange={handleChange}
+                  required
+                  min={isEdit && originalEndDateRef.current ? originalEndDateRef.current.slice(0, 16) : undefined}
+                  className="form-control font-mono-tabular"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Positions Selection */}
+          <section className="admin-election-section">
+            <h2 className="admin-election-section-heading">
+              Select Positions *
+            </h2>
+
+            <p className="admin-election-section-desc">
+              {isEdit
+                ? 'Positions cannot be changed after the election is created.'
+                : 'Choose which positions will be contested in this election. You can select multiple positions.'}
+            </p>
+
+            {availablePositions.length === 0 ? (
+              <div className="admin-election-empty-positions">
+                No positions available. Please create positions first in the Position Management section.
+              </div>
+            ) : (
+              <div className="admin-election-positions-grid">
+                {availablePositions.map((position) => {
+                  const isSelected = selectedPositionIds.includes(position.id);
+                  return (
+                    <label
+                      key={position.id}
+                      className={`admin-election-position-card ${
+                        isSelected ? 'is-selected' : ''
+                      } ${isEdit ? 'is-disabled' : ''}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => togglePositionSelection(position.id)}
+                        disabled={isEdit}
+                        className="admin-election-position-checkbox"
+                      />
+                      <div className="admin-election-position-content">
+                        <div className="admin-election-position-name">
+                          {position.name}
+                        </div>
+                        {position.description && (
+                          <div className="admin-election-position-desc">
+                            {position.description}
+                          </div>
+                        )}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            {selectedPositionIds.length > 0 && (
+              <div className="admin-election-selected-summary">
+                <Icon name="checkCircle" size={14} />
+                <span className="font-mono-tabular">{selectedPositionIds.length}</span>{' '}
+                position{selectedPositionIds.length > 1 ? 's' : ''} selected
+              </div>
+            )}
+          </section>
+
+          {/* Submit Buttons */}
+          <div className="admin-election-form-footer">
+            <Link to="/admin/elections" className="btn btn-secondary">
+              Cancel
+            </Link>
+            <div className="admin-election-form-footer-actions">
+              {isEdit && isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={submitting || deleting}
+                  className="btn btn-destructive-soft"
+                  title="Delete this election (superuser only)"
+                >
+                  {deleting ? (
+                    <>
+                      <span className="btn-spinner" aria-hidden="true" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="trash" size={16} />
+                      Delete Election
+                    </>
+                  )}
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={submitting || deleting}
+                className="btn btn-primary"
+              >
+                {submitting ? (
+                  <>
+                    <span className="btn-spinner" aria-hidden="true" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Icon name="save" size={16} />
+                    {isEdit ? 'Save Changes' : 'Create Election'}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </Container>
   );
 };

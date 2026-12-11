@@ -6,14 +6,23 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, Icon } from '../../../components/common';
+import { Icon, LoadingSpinner, PageHeader } from '../../../components/common';
 import { electionService, candidateService, authService } from '../../../services';
 import { formatNumber } from '../../../utils/formatters';
-import '../admin.css';
 import '../admin-dashboard.css';
+
+const dashboardMetrics = [
+  { key: 'totalElections', label: 'Total Elections', icon: 'calendar' },
+  { key: 'activeElections', label: 'Active Elections', icon: 'checkCircle' },
+  { key: 'totalCandidates', label: 'Candidates', icon: 'users' },
+  { key: 'pendingApplications', label: 'Pending Applications', icon: 'clock' },
+  { key: 'totalVotes', label: 'Total Votes', icon: 'vote' },
+  { key: 'totalUsers', label: 'Registered Users', icon: 'userCheck' },
+];
 
 const AdminDashboardPage = () => {
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [stats, setStats] = useState({
     totalElections: 0,
     activeElections: 0,
@@ -26,54 +35,58 @@ const AdminDashboardPage = () => {
   const [pendingApplications, setPendingApplications] = useState([]);
 
   useEffect(() => {
+    let isCurrent = true;
+
+    const fetchDashboardData = async () => {
+      try {
+        const [
+          electionsRes,
+          activeRes,
+          candidatesRes,
+          applicationsRes,
+          userCountRes
+        ] = await Promise.all([
+          electionService.getAll(),
+          electionService.getActive(),
+          candidateService.getAll(),
+          candidateService.getPendingApplications(),
+          authService.getUserCount()
+        ]);
+
+        if (!isCurrent) return;
+
+        const elections = electionsRes.data || [];
+        const active = activeRes.data || [];
+        const candidates = candidatesRes.data || [];
+        const applications = applicationsRes.data || [];
+        const userCounts = userCountRes.data || {};
+        const totalVotes = elections.reduce((sum, e) => sum + (e.total_votes || 0), 0);
+
+        setStats({
+          totalElections: elections.length,
+          activeElections: active.length,
+          totalCandidates: candidates.length,
+          pendingApplications: applications.length,
+          totalVotes,
+          totalUsers: userCounts.total_users || 0
+        });
+        setRecentElections(elections.slice(0, 5));
+        setPendingApplications(applications.slice(0, 5));
+      } catch (error) {
+        if (isCurrent) {
+          console.error('Error fetching dashboard data:', error);
+          setLoadFailed(true);
+        }
+      } finally {
+        if (isCurrent) setLoading(false);
+      }
+    };
+
     fetchDashboardData();
+    return () => {
+      isCurrent = false;
+    };
   }, []);
-
-  const fetchDashboardData = async () => {
-    try {
-      setLoading(true);
-      
-      // Fetch all data in parallel
-      const [
-        electionsRes,
-        activeRes,
-        candidatesRes,
-        applicationsRes,
-        userCountRes
-      ] = await Promise.all([
-        electionService.getAll(),
-        electionService.getActive(),
-        candidateService.getAll(),
-        candidateService.getPendingApplications(),
-        authService.getUserCount()
-      ]);
-
-      const elections = electionsRes.data || [];
-      const active = activeRes.data || [];
-      const candidates = candidatesRes.data || [];
-      const applications = applicationsRes.data || [];
-      const userCounts = userCountRes.data || {};
-
-      // Calculate total votes from elections
-      const totalVotes = elections.reduce((sum, e) => sum + (e.total_votes || 0), 0);
-
-      setStats({
-        totalElections: elections.length,
-        activeElections: active.length,
-        totalCandidates: candidates.length,
-        pendingApplications: applications.length,
-        totalVotes: totalVotes,
-        totalUsers: userCounts.total_users || 0
-      });
-
-      setRecentElections(elections.slice(0, 5));
-      setPendingApplications(applications.slice(0, 5));
-    } catch (error) {
-      console.error('Error fetching dashboard data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) {
     return <LoadingSpinner fullScreen text="Loading admin dashboard..." />;
@@ -81,181 +94,127 @@ const AdminDashboardPage = () => {
 
   return (
     <Container>
-      {/* Page Header */}
-      <div className="admin-header">
-        <h1>
-          Admin Dashboard
-        </h1>
-        <p>Manage elections, candidates, and monitor system activity</p>
-      </div>
-
-      {/* Statistics Grid */}
-      <div className="admin-stats-grid">
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon primary">
-            <Icon name="calendar" size={24} />
-          </div>
-          <div className="admin-stat-value">{formatNumber(stats.totalElections)}</div>
-          <div className="admin-stat-label">Total Elections</div>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon success">
-            <Icon name="checkCircle" size={24} />
-          </div>
-          <div className="admin-stat-value">{formatNumber(stats.activeElections)}</div>
-          <div className="admin-stat-label">Active Elections</div>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon primary">
-            <Icon name="users" size={24} />
-          </div>
-          <div className="admin-stat-value">{formatNumber(stats.totalCandidates)}</div>
-          <div className="admin-stat-label">Candidates</div>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon warning">
-            <Icon name="clock" size={24} />
-          </div>
-          <div className="admin-stat-value">{formatNumber(stats.pendingApplications)}</div>
-          <div className="admin-stat-label">Pending Apps</div>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon success">
-            <Icon name="vote" size={24} />
-          </div>
-          <div className="admin-stat-value">{formatNumber(stats.totalVotes)}</div>
-          <div className="admin-stat-label">Total Votes</div>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon primary">
-            <Icon name="users" size={24} />
-          </div>
-          <div className="admin-stat-value">{formatNumber(stats.totalUsers)}</div>
-          <div className="admin-stat-label">Registered Users</div>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="admin-card-container">
-        <h5 className="admin-section-header">
-          <Icon name="zap" size={20} className="admin-icon-warning" />
-          Quick Actions
-        </h5>
-        <div className="admin-quick-actions-grid">
-          <Link to="/admin/elections/create" className="admin-btn">
-            <Icon name="plus" size={16} />
-            Create Election
-          </Link>
-          <Link to="/admin/applications" className="admin-btn">
-            <Icon name="tasks" size={16} />
-            Review Applications ({stats.pendingApplications})
-          </Link>
-          <Link to="/admin/elections" className="admin-btn">
-            <Icon name="calendar" size={16} />
-            Manage Elections
-          </Link>
-          <Link to="/admin/users" className="admin-btn">
-            <Icon name="users" size={16} />
-            Manage Users
-          </Link>
-          <Link to="/admin/logs" className="admin-btn">
-            <Icon name="activity" size={16} />
-            System Logs
-          </Link>
-          <Link to="/admin/programs" className="admin-btn">
-            <Icon name="building" size={16} />
-            Manage Programs
-          </Link>
-        </div>
-      </div>
-
-      {/* Recent Data Cards */}
-      <div className="admin-grid-auto-fit">
-        {/* Recent Elections */}
-        <div className="admin-card-container" style={{ marginBottom: 0 }}>
-          <div className="admin-flex-between" style={{ marginBottom: '1.5rem' }}>
-            <h5 className="admin-section-header">
-              <Icon name="calendar" size={20} className="admin-icon-primary" />
-              Recent Elections
-            </h5>
-            <Link to="/admin/elections" className="admin-btn secondary">
-              View All
+      <div className="admin-dashboard">
+        <PageHeader
+          title="Admin Dashboard"
+          icon={<Icon name="chart" size={22} />}
+          actions={(
+            <Link to="/admin/elections/create" className="admin-dashboard-link admin-dashboard-link-primary">
+              <Icon name="plus" size={18} />
+              Create Election
             </Link>
-          </div>
+          )}
+        />
 
-          {recentElections.length > 0 ? (
-            <div className="admin-flex-column">
-              {recentElections.map(election => (
-                <div key={election.id} className="admin-list-item">
-                  <div className="admin-flex-start">
-                    <div className="admin-flex-1">
-                      <div className="admin-list-item-title">
-                        {election.title}
-                      </div>
-                      <div className="admin-list-item-subtitle">
-                        {election.total_votes || 0} votes
-                      </div>
-                    </div>
-                    <div className={`admin-status-badge ${election.is_active_now ? 'admin-status-badge-active' : 'admin-status-badge-inactive'}`}>
-                      {election.is_active_now ? 'Active' : 'Inactive'}
-                    </div>
-                  </div>
+        {loadFailed ? (
+          <p className="admin-dashboard-unavailable" role="alert">
+            Dashboard totals, recent elections, and pending applications could not be loaded.
+          </p>
+        ) : (
+          <section className="admin-dashboard-section" aria-labelledby="admin-dashboard-overview">
+            <h2 id="admin-dashboard-overview">Overview</h2>
+            <dl className="admin-dashboard-metrics">
+              {dashboardMetrics.map(({ key, label, icon }) => (
+                <div key={key} className="admin-dashboard-metric">
+                  <dt>
+                    <span className="admin-dashboard-metric-icon"><Icon name={icon} size={18} /></span>
+                    {label}
+                  </dt>
+                  <dd>{formatNumber(stats[key])}</dd>
                 </div>
               ))}
-            </div>
-          ) : (
-            <div className="admin-empty-state">
-              <p>No elections yet</p>
-            </div>
-          )}
-        </div>
+            </dl>
+          </section>
+        )}
 
-        {/* Pending Applications */}
-        <div className="admin-card-container" style={{ marginBottom: 0 }}>
-          <div className="admin-flex-between" style={{ marginBottom: '1.5rem' }}>
-            <h5 className="admin-section-header">
-              <Icon name="clock" size={20} className="admin-icon-warning" />
-              Pending Applications
-            </h5>
-            <Link to="/admin/applications" className="admin-btn secondary">
-              Review All
+        <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-actions">
+          <h2 id="admin-dashboard-actions">Quick Actions</h2>
+          <div className="admin-dashboard-actions">
+            <Link to="/admin/applications" className="admin-dashboard-link">
+              <Icon name="tasks" size={18} />
+              <span>Review Applications{!loadFailed && ` (${formatNumber(stats.pendingApplications)})`}</span>
+            </Link>
+            <Link to="/admin/elections" className="admin-dashboard-link">
+              <Icon name="calendar" size={18} />
+              Manage Elections
+            </Link>
+            <Link to="/admin/users" className="admin-dashboard-link">
+              <Icon name="users" size={18} />
+              Manage Users
+            </Link>
+            <Link to="/admin/logs" className="admin-dashboard-link">
+              <Icon name="activity" size={18} />
+              System Logs
+            </Link>
+            <Link to="/admin/programs" className="admin-dashboard-link">
+              <Icon name="building" size={18} />
+              Manage Programs
             </Link>
           </div>
+        </section>
 
-          {pendingApplications.length > 0 ? (
-            <div className="admin-flex-column">
-              {pendingApplications.map(app => (
-                <div key={app.id} className="admin-list-item-warning">
-                  <div className="admin-flex-start">
-                    <div className="admin-flex-1">
-                      <div className="admin-list-item-title">
-                        {app.user?.first_name} {app.user?.last_name}
+        {!loadFailed && (
+          <div className="admin-dashboard-activity">
+            <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-elections">
+              <div className="admin-dashboard-panel-header">
+                <h2 id="admin-dashboard-elections">Recent Elections</h2>
+                <Link to="/admin/elections" className="admin-dashboard-link">View All Elections</Link>
+              </div>
+
+              {recentElections.length > 0 ? (
+                <ul className="admin-dashboard-list" role="list">
+                  {recentElections.map(election => (
+                    <li key={election.id} className="admin-dashboard-row">
+                      <div>
+                        <strong>{election.title}</strong>
+                        <p>{election.total_votes || 0} votes</p>
                       </div>
-                      <div className="admin-list-item-subtitle">
-                        {app.position?.name} - {app.election?.title}
-                      </div>
-                    </div>
-                    <Link
-                      to={`/admin/applications/${app.id}`}
-                      className="admin-btn secondary admin-nowrap"
-                    >
-                      <Icon name="arrow" size={14} />
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="admin-empty-state">
-              <p>No pending applications</p>
-            </div>
-          )}
-        </div>
+                      <span className={`admin-dashboard-status${election.is_active_now ? ' active' : ''}`}>
+                        {election.is_active_now ? 'Active' : 'Inactive'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="admin-dashboard-empty">No elections yet.</p>
+              )}
+            </section>
+
+            <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-applications">
+              <div className="admin-dashboard-panel-header">
+                <h2 id="admin-dashboard-applications">Pending Applications</h2>
+                <Link to="/admin/applications" className="admin-dashboard-link">Review All Applications</Link>
+              </div>
+
+              {pendingApplications.length > 0 ? (
+                <ul className="admin-dashboard-list" role="list">
+                  {pendingApplications.map(app => {
+                    const applicantName = [app.user?.first_name, app.user?.last_name].filter(Boolean).join(' ');
+
+                    return (
+                      <li key={app.id} className="admin-dashboard-row">
+                        <div>
+                          <strong>{applicantName}</strong>
+                          <p>{app.position?.name} - {app.election?.title}</p>
+                        </div>
+                        <Link
+                          to={`/admin/applications/${app.id}`}
+                          className="admin-dashboard-link admin-dashboard-review-link"
+                          aria-label={applicantName ? `Review application from ${applicantName}` : `Review application ${app.id}`}
+                        >
+                          Review
+                          <Icon name="arrowRight" size={16} />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="admin-dashboard-empty">No pending applications.</p>
+              )}
+            </section>
+          </div>
+        )}
       </div>
     </Container>
   );
