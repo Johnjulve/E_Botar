@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MyApplicationsPage
  * View and manage user's candidate applications
  */
@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner } from '../../../components/common';
+import { LoadingSpinner, PageHeader } from '../../../components/common';
 import { candidateService } from '../../../services';
 import { formatDate, getApplicationStatus } from '../../../utils/formatters';
 import '../applications.css';
@@ -77,19 +77,27 @@ const MyApplicationsPage = () => {
   return (
     <div className="applications-page">
       <Container>
-        <div className="applications-header">
-          <div className="applications-header-content">
-            <h1>My Applications</h1>
-            <p>Track your candidate application status</p>
-          </div>
-          <Link to="/apply" className="new-application-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
+        <PageHeader
+          title="My Applications"
+          subtitle="Track your candidate application status"
+          icon={
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+              <line x1="8" y1="16" x2="13" y2="16"/>
             </svg>
-            New Application
-          </Link>
-        </div>
+          }
+          actions={
+            <Link to="/apply" className="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              New Application
+            </Link>
+          }
+        />
 
         {error && (
           <div className="alert-message error">

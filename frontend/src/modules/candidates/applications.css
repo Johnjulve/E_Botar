@@ -302,262 +302,264 @@
 
 /* ==================== Application Form Page ==================== */
 .application-form-page {
-  padding: 2rem 0;
+  padding: var(--spacing-xl) 0;
   min-height: calc(100vh - 200px);
 }
 
 .application-form-page .form-container {
-  max-width: 800px;
-  margin: 0 auto;
+  max-width: 56rem;
+  margin-inline: auto;
 }
 
-.application-form-page .form-card {
-  background: var(--card-bg);
+.application-form-page :is(.candidate-application-form, .application-form-fields) {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.application-form-page .application-form-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.application-form-page :is(.application-form-panel, .form-actions, .application-empty, .success-state) {
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border: 1px solid var(--outline-variant);
   border-radius: var(--radius-xl);
-  padding: 2.5rem;
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-container-lowest);
+  overflow-wrap: anywhere;
 }
 
-.application-form-page .form-card h2 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 2rem;
-  padding-bottom: var(--spacing-md);
-  border-bottom: 2px solid var(--border-color);
+.application-form-page :is(.application-form-panel, .application-empty, .success-state) h2 {
+  margin: 0 0 var(--spacing-md);
+  color: var(--on-surface);
+  font-size: var(--font-size-xl);
 }
 
 .application-form-page .alert-message {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: var(--spacing-md) 1.25rem;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  border: 1px solid;
   border-radius: var(--radius-lg);
-  margin-bottom: var(--spacing-lg);
-  font-weight: 500;
 }
 
 .application-form-page .alert-message.error {
-  background: var(--danger-soft-bg);
-  color: var(--danger-soft-text);
-  border: 1px solid var(--danger-soft-border);
-}
-
-.application-form-page .alert-message.info {
-  background: var(--info-soft-bg);
-  color: var(--info-soft-text);
-  border: 1px solid var(--info-soft-border);
+  align-items: center;
+  border-color: var(--on-error-container);
+  background: var(--error-container);
+  color: var(--on-error-container);
 }
 
 .application-form-page .alert-message.warning {
+  padding: var(--spacing-md);
+  border-color: var(--warning-soft-border);
   background: var(--warning-soft-bg);
-  border: 1px solid var(--warning-soft-border);
-  color: var(--warning-soft-text);
-  margin-bottom: var(--spacing-lg);
+  color: var(--warning-soft-text-strong);
+}
+
+.application-form-page :is(.alert-message, .alert-message-link, .btn-submit) svg {
+  flex-shrink: 0;
 }
 
 .application-form-page .alert-message-content {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .application-form-page .alert-message-content p {
-  margin: 0.5rem 0 0 0;
-  font-size: 0.9rem;
+  margin: var(--spacing-xs) 0 0;
 }
 
 .application-form-page .alert-message-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   margin-top: var(--spacing-sm);
-  color: var(--warning-soft-text);
+  color: inherit;
+  font-weight: var(--font-weight-semibold);
   text-decoration: underline;
-  font-weight: 600;
 }
 
 .application-form-page .alert-close {
-  margin-left: auto;
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
   color: inherit;
-  opacity: 0.7;
+  cursor: pointer;
 }
 
 .application-form-page .alert-close:hover {
-  opacity: 1;
+  border-color: currentColor;
 }
 
 .application-form-page .form-group {
-  margin-bottom: 1.5rem;
+  min-width: 0;
+}
+
+.application-form-page .application-form-panel > .form-group + .form-group {
+  margin-top: var(--spacing-lg);
 }
 
 .application-form-page .form-label {
   display: block;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--gray-700);
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
-.application-form-page .form-label .required {
-  color: var(--danger-color);
-  margin-left: var(--spacing-xs);
+.application-form-page :is(.form-label .required, .form-error) {
+  color: var(--on-error-container);
 }
 
-.application-form-page .form-label .optional {
-  color: var(--gray-400);
-  font-weight: 400;
-  margin-left: var(--spacing-xs);
+.application-form-page :is(.form-label .optional, .form-help, .character-count) {
+  color: var(--on-surface-variant);
+  font-weight: var(--font-weight-normal);
 }
 
-.application-form-page .form-select,
-.application-form-page .form-input,
-.application-form-page .form-textarea {
+.application-form-page :is(.form-select, .form-input, .form-textarea) {
   width: 100%;
-  padding: 0.75rem var(--spacing-md);
-  border: 2px solid var(--border-color);
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--outline);
   border-radius: var(--radius-lg);
-  font-size: var(--font-size-base);
-  color: var(--text-primary);
-  background: var(--white);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font: inherit;
 }
 
-.application-form-page .form-select:focus,
-.application-form-page .form-input:focus,
-.application-form-page .form-textarea:focus {
-  outline: none;
-  border-color: var(--brand-green);
+.application-form-page :is(.form-input, .form-textarea) {
+  padding: var(--spacing-sm) var(--spacing-md);
 }
 
-.application-form-page .form-select:disabled,
-.application-form-page .form-input:disabled,
-.application-form-page .form-textarea:disabled {
-  background: var(--gray-100);
-  color: var(--gray-400);
+.application-form-page .form-textarea {
+  min-height: 10rem;
+  resize: vertical;
+}
+
+.application-form-page .form-input::file-selector-button {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  margin-inline-end: var(--spacing-sm);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: inherit;
+}
+
+.application-form-page :is(.form-select, .form-input, .form-textarea):disabled {
+  border-color: var(--outline-variant);
+  background-color: var(--surface-container-high);
+  color: var(--on-surface-variant);
   cursor: not-allowed;
 }
 
-.application-form-page .form-select.error,
-.application-form-page .form-input.error,
-.application-form-page .form-textarea.error {
-  border-color: var(--danger-color);
+.application-form-page :is(.form-select, .form-input, .form-textarea).error {
+  border-color: var(--on-error-container);
 }
 
-.application-form-page .form-error {
+.application-form-page :is(.form-error, .form-help, .character-count) {
   display: block;
+  margin-top: var(--spacing-xs);
   font-size: var(--font-size-sm);
-  color: var(--danger-color);
-  margin-top: var(--spacing-sm);
 }
 
-.application-form-page .form-help {
-  display: block;
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  margin-top: var(--spacing-sm);
-}
-
-.application-form-page .form-textarea {
-  resize: vertical;
-  min-height: 150px;
-  font-family: inherit;
+.application-form-page .manifesto-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--spacing-md);
 }
 
 .application-form-page .character-count {
-  display: block;
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  margin-top: var(--spacing-sm);
-  text-align: right;
+  margin-inline-start: auto;
 }
 
 .application-form-page .form-actions {
   display: flex;
-  gap: var(--spacing-md);
-  margin-top: 2rem;
-  padding-top: var(--spacing-lg);
-  border-top: 1px solid var(--border-color);
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
 }
 
-.application-form-page .btn-cancel,
-.application-form-page .btn-submit {
+.application-form-page :is(.btn-cancel, .btn-submit) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.875rem 1.75rem;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 1rem;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  border: none;
-  text-decoration: none;
-}
-
-.application-form-page .btn-cancel {
-  background: var(--gray-100);
-  color: var(--gray-700);
-  border: 2px solid var(--border-color);
 }
 
 .application-form-page .btn-cancel:hover:not(:disabled) {
-  background: var(--gray-200);
+  background: var(--surface-container);
 }
 
 .application-form-page .btn-submit {
-  flex: 1;
-  background: var(--brand-green);
-  color: var(--white);
+  border-color: var(--primary-container);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
 }
 
 .application-form-page .btn-submit:hover:not(:disabled) {
-  background: var(--brand-green-dark);
+  text-decoration: underline;
 }
 
-.application-form-page .btn-submit:disabled,
-.application-form-page .btn-cancel:disabled {
-  opacity: 0.5;
+.application-form-page :is(.btn-cancel, .btn-submit):disabled {
+  border-color: var(--outline-variant);
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
   cursor: not-allowed;
 }
 
+.application-form-page :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--outline);
+  outline-offset: 2px;
+}
+
 .application-form-page .spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  border-top-color: var(--white);
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border: 2px solid var(--outline-variant);
+  border-top-color: currentColor;
+  border-radius: var(--radius-full);
   animation: spin 0.6s linear infinite;
 }
 
-/* Success State */
-.application-form-page .success-state {
+.application-form-page :is(.application-empty, .success-state) {
+  padding: var(--spacing-xl) var(--spacing-lg);
   text-align: center;
-  padding: 4rem 2rem;
-  background: var(--card-bg);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
-  max-width: 600px;
-  margin: 0 auto;
 }
 
-.application-form-page .success-icon {
-  font-size: 5rem;
-  color: var(--success-color);
-  margin-bottom: var(--spacing-lg);
-}
-
-.application-form-page .success-state h2 {
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  color: var(--text-primary);
+.application-form-page :is(.application-empty-icon, .success-icon) {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   margin-bottom: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
 }
 
-.application-form-page .success-state p {
-  font-size: var(--font-size-lg);
-  color: var(--text-muted);
-  margin-bottom: var(--spacing-sm);
+.application-form-page :is(.application-empty, .success-state) p {
+  margin: var(--spacing-xs) 0 0;
+  color: var(--on-surface-variant);
 }
 
 /* Modal */
@@ -694,12 +696,8 @@
     width: 100%;
   }
 
-  .application-form-page .form-card {
-    padding: 1.5rem;
-  }
-
   .application-form-page .form-actions {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .application-form-page .btn-cancel,
@@ -727,12 +725,15 @@
     padding: 1rem 0;
   }
 
-  .applications-page .applications-header-content h1,
-  .application-form-page .form-card h2 {
+  .applications-page .applications-header-content h1 {
     font-size: 1.5rem;
   }
 
   .applications-page .application-card {
     padding: 1.25rem;
+  }
+
+  .application-form-page :is(.application-form-panel, .form-actions, .application-empty, .success-state) {
+    padding: var(--spacing-md);
   }
 }
