@@ -16,6 +16,7 @@
   --bs-info: var(--info-color);
   --bs-body-font-family: var(--font-sans);
   --bs-body-color: var(--text-primary);
+  --bs-body-bg: var(--surface);
   --bs-border-color: var(--border-color);
   --bs-link-color: var(--primary-color);
   --bs-link-color-rgb: var(--primary-rgb);

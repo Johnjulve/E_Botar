@@ -7,8 +7,8 @@
 .card {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xs);
   transition: box-shadow var(--transition-base);
 }
 
@@ -19,8 +19,8 @@
 .card-header {
   padding: var(--spacing-md) var(--spacing-lg);
   border-bottom: 1px solid var(--border-color);
-  background: linear-gradient(135deg, var(--light-bg) 0%, var(--gray-100) 100%);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
+  background: var(--surface-container-low);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0 !important;
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
@@ -28,7 +28,8 @@
 .card-footer {
   padding: var(--spacing-md) var(--spacing-lg);
   border-top: 1px solid var(--border-color);
-  background-color: var(--gray-50);
+  background-color: var(--surface-container-low);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
 }
 
 /* ==================== Button Component ==================== */
@@ -41,9 +42,9 @@
   font-size: var(--font-size-sm);
   line-height: 1.25;
   padding: 0.5625rem 1.125rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   border: 1px solid transparent;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-state), border-color var(--transition-state), color var(--transition-state), box-shadow var(--transition-state);
   position: relative;
 }
 
@@ -323,6 +324,36 @@
   color: var(--danger-hover);
 }
 
+.btn-destructive-soft {
+  --bs-btn-color: var(--on-error-container);
+  --bs-btn-bg: var(--error-container);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: var(--white);
+  --bs-btn-hover-bg: var(--danger-color);
+  --bs-btn-hover-border-color: var(--danger-color);
+  --bs-btn-active-color: var(--white);
+  --bs-btn-active-bg: var(--danger-hover);
+  --bs-btn-active-border-color: var(--danger-hover);
+  --bs-btn-disabled-color: var(--on-error-container);
+  --bs-btn-disabled-bg: var(--error-container);
+  --bs-btn-disabled-border-color: transparent;
+  background-color: var(--error-container);
+  border-color: transparent;
+  color: var(--on-error-container);
+}
+
+.btn-destructive-soft:hover {
+  background-color: var(--danger-color);
+  border-color: var(--danger-color);
+  color: var(--white);
+}
+
+.btn-destructive-soft:active {
+  background-color: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: var(--white);
+}
+
 .btn-link {
   --bs-btn-color: var(--primary-color);
   --bs-btn-bg: transparent;
@@ -473,6 +504,7 @@
 }
 
 .app-page-header-title {
+  font-family: var(--font-display);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--text-primary);

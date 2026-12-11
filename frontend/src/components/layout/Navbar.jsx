@@ -261,11 +261,7 @@ const Navbar = () => {
       }
     );
 
-    if (isAuthenticated) {
-      sections.push(
-        { key: 'logout', label: 'Logout', to: '#logout', icon: 'logout', action: handleLogout }
-      );
-    } else {
+    if (!isAuthenticated) {
       const guestAudience = {
         isSuperuser: false,
         isStaffOrAdminSubset: false,
@@ -300,7 +296,6 @@ const Navbar = () => {
   }, [
     brandingLoading,
     canApplyAsCandidate,
-    handleLogout,
     isAdmin,
     isAuthenticated,
     isStaffOrAdmin,
@@ -386,7 +381,7 @@ const Navbar = () => {
         <button
           key={link.key}
           type="button"
-          className={`${itemClass} side-item-button`}
+          className={`${itemClass} side-item-button ${link.key === 'logout' ? 'side-item-logout' : ''}`}
           onClick={() => handleNavClick(link.action)}
           title={sidebarCollapsed && !closeOnClick ? link.label : ''}
         >
@@ -399,7 +394,7 @@ const Navbar = () => {
       <NavLink
         key={link.key}
         to={link.to}
-        end={link.to === '/'}
+        end={link.to === '/' || link.to === '/admin'}
         className={({ isActive }) =>
           `${itemClass} ${isActive ? 'active' : ''}`
         }
@@ -531,39 +526,55 @@ const Navbar = () => {
                   />
                 </div>
                 {!isDefaultEBotar && (
-                  <span className="brand-text">
-                    {branding.institution_name}
-                    {branding.institution_name_line2 ? (
-                      <>
-                        <br />
-                        {branding.institution_name_line2}
-                      </>
-                    ) : null}
+                  <span className="brand-text-group">
+                    <span className="brand-text">
+                      {branding.institution_name}
+                      {branding.institution_name_line2 ? ` ${branding.institution_name_line2}` : ''}
+                    </span>
+                    {branding.tagline && (
+                      <span className="brand-tagline d-none d-sm-block">
+                        {branding.tagline}
+                      </span>
+                    )}
                   </span>
                 )}
               </Link>
             );
           })()}
 
-          <button
-            className="menu-btn d-lg-none"
-            type="button"
-            onClick={() => setShowMenu(true)}
-            aria-label="Open menu"
-            title="Menu"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="3" y1="6" x2="21" y2="6"/>
-              <line x1="3" y1="12" x2="21" y2="12"/>
-              <line x1="3" y1="18" x2="21" y2="18"/>
-            </svg>
-          </button>
+          <div className="d-flex align-items-center gap-2">
+            {isAuthenticated && (
+              <span className="topbar-portal-badge d-none d-sm-inline-flex">
+                {isStaffOrAdmin ? 'Admin & Voter Portal' : 'Voter Portal'}
+              </span>
+            )}
+            <button
+              className="menu-btn d-lg-none"
+              type="button"
+              onClick={() => setShowMenu(true)}
+              aria-label="Open menu"
+              title="Menu"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="18" x2="21" y2="18"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
 
-      <aside className={`desktop-sidebar d-none d-lg-block ${sidebarCollapsed ? 'collapsed' : ''}`}>
+      <aside className={`desktop-sidebar d-none d-lg-flex ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-menu-header">
-          {!sidebarCollapsed && <div className="sidebar-menu-title">E-Botar</div>}
+          {!sidebarCollapsed && (
+            <div className="sidebar-menu-title">
+              <span className="sidebar-brand-icon" aria-hidden="true">
+                <Icon name="vote" size={16} />
+              </span>
+              <span>{branding.app_name || 'E-Botar'}</span>
+            </div>
+          )}
           <button 
             className="sidebar-toggle-btn" 
             onClick={toggleSidebar}
@@ -606,6 +617,19 @@ const Navbar = () => {
               )}
             </Link>
           )}
+
+          {isAuthenticated && (
+            <button
+              type="button"
+              className="sidebar-logout-btn"
+              onClick={() => handleNavClick(handleLogout)}
+              aria-label="Logout"
+              title={sidebarCollapsed ? 'Logout' : undefined}
+            >
+              <Icon name="logout" size={18} className="menu-icon" />
+              {!sidebarCollapsed && <span>Logout</span>}
+            </button>
+          )}
         </div>
       </aside>
 
@@ -620,32 +644,51 @@ const Navbar = () => {
         </Offcanvas.Header>
         <Offcanvas.Body>
           <nav className="list-group">
-            <div className="sidebar-menu-title">E-Botar</div>
+            <div className="sidebar-menu-title">
+              <span className="sidebar-brand-icon" aria-hidden="true">
+                <Icon name="vote" size={16} />
+              </span>
+              <span>{branding.app_name || 'E-Botar'}</span>
+            </div>
             {menuSections.map((section) =>
               renderSection(section, 'list-group-item list-group-item-action', true)
             )}
           </nav>
 
-          {/* Mobile sidebar version label above user pill */}
-          <div className="offcanvas-version text-selectable">
-            {branding.app_name} v{APP_VERSION}
-          </div>
+          <div className="offcanvas-bottom-meta">
+            {/* Mobile sidebar version label above user pill */}
+            <div className="offcanvas-version text-selectable">
+              {branding.app_name} v{APP_VERSION}
+            </div>
 
-          {isAuthenticated && (
-            <Link
-              to="/profile"
-              className="user-pill text-decoration-none"
-              onClick={() => setShowMenu(false)}
-            >
-              <div className="avatar">
-                {renderUserAvatar()}
-              </div>
-              <div className="user-pill-text">
-                <span className="name">{userFullName}</span>
-                <span className="email">{user?.user?.email}</span>
-              </div>
-            </Link>
-          )}
+            {isAuthenticated && (
+              <Link
+                to="/profile"
+                className="user-pill text-decoration-none"
+                onClick={() => setShowMenu(false)}
+              >
+                <div className="avatar">
+                  {renderUserAvatar()}
+                </div>
+                <div className="user-pill-text">
+                  <span className="name">{userFullName}</span>
+                  <span className="email">{user?.user?.email}</span>
+                </div>
+              </Link>
+            )}
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                className="sidebar-logout-btn"
+                onClick={() => handleNavClick(handleLogout)}
+                aria-label="Logout"
+              >
+                <Icon name="logout" size={18} className="menu-icon" />
+                <span>Logout</span>
+              </button>
+            )}
+          </div>
         </Offcanvas.Body>
       </Offcanvas>
     </>

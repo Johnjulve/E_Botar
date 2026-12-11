@@ -199,6 +199,18 @@ export function computeThemeTokens(primaryHex, secondaryHex) {
   const softTextL = Math.min(28, Math.max(10, primaryHsl.l - 12));
   const softText = hslToHex(primaryHsl.h, Math.min(100, primaryHsl.s + 10), softTextL);
 
+  // Material 3 tonal primary container tokens
+  const primaryContainer = hslToHex(
+    primaryHsl.h,
+    Math.min(100, primaryHsl.s),
+    Math.max(14, Math.min(26, primaryHsl.l - 4))
+  );
+  const onPrimaryContainer = hslToHex(
+    primaryHsl.h,
+    primaryHsl.s < 10 ? primaryHsl.s : Math.min(90, Math.max(40, primaryHsl.s)),
+    88
+  );
+
   // Secondary Hover
   const secHoverL = Math.max(15, secondaryHsl.l - 8);
   const secondaryHover = hslToHex(secondaryHsl.h, secondaryHsl.s, secHoverL);
@@ -208,6 +220,8 @@ export function computeThemeTokens(primaryHex, secondaryHex) {
     primaryHover,
     primaryActive,
     primaryLight,
+    primaryContainer,
+    onPrimaryContainer,
     primarySoftBg: softBg,
     primarySoftBorder: softBorder,
     primarySoftText: softText,
@@ -234,6 +248,8 @@ export function applyThemeToDocument(branding = {}) {
   root.style.setProperty('--primary-color', tokens.primaryColor);
   root.style.setProperty('--primary-hover', tokens.primaryHover);
   root.style.setProperty('--primary-active', tokens.primaryActive);
+  root.style.setProperty('--primary-container', tokens.primaryContainer);
+  root.style.setProperty('--on-primary-container', tokens.onPrimaryContainer);
   root.style.setProperty('--primary-soft-bg', tokens.primarySoftBg);
   root.style.setProperty('--primary-soft-border', tokens.primarySoftBorder);
   root.style.setProperty('--primary-soft-text', tokens.primarySoftText);
@@ -263,10 +279,10 @@ export function applyThemeToDocument(branding = {}) {
   root.style.setProperty('--secondary-rgb', tokens.secondaryRgb);
 
   // Dynamic Topbar & Sidebar layout theme adaptation
-  root.style.setProperty('--topbar-bg', `linear-gradient(135deg, ${tokens.primaryColor} 0%, ${tokens.primaryHover} 100%)`);
-  root.style.setProperty('--sidebar-bg', tokens.secondaryColor);
-  root.style.setProperty('--sidebar-item-active-bg', tokens.secondaryHover);
-  root.style.setProperty('--sidebar-item-active-text', '#111827');
+  root.style.setProperty('--topbar-bg', tokens.primaryColor);
+  root.style.setProperty('--sidebar-bg', 'var(--surface-container-low)');
+  root.style.setProperty('--sidebar-item-active-bg', tokens.primaryColor);
+  root.style.setProperty('--sidebar-item-active-text', '#ffffff');
 
 
   // Dynamic Favicon Update (Primary Logo also serves as Favicon, falling back to /favicon.png)
