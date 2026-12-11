@@ -5,11 +5,11 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, Alert, Icon, PageHeader } from '../../../components/common';
-import { useAuth } from '../../../hooks/useAuth';
-import { electionService, programService } from '../../../services';
-import '../admin-elections.css';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, Alert, Icon, PageHeader } from '../../../../components/common';
+import { useAuth } from '../../../../hooks/useAuth';
+import { electionService, programService } from '../../../../services';
+import '../../styles/admin-elections.css';
 
 const ElectionFormPage = () => {
   const { id } = useParams();

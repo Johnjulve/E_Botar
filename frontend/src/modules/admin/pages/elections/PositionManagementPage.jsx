@@ -4,11 +4,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Container } from '../../../components/layout';
+import { Container } from '../../../../components/layout';
 import { Link } from 'react-router-dom';
-import { LoadingSpinner, Modal, Icon, PageHeader } from '../../../components/common';
-import { electionService } from '../../../services';
-import '../admin-elections.css';
+import { LoadingSpinner, Modal, Icon, PageHeader } from '../../../../components/common';
+import { electionService } from '../../../../services';
+import '../../styles/admin-elections.css';
 
 const PositionManagementPage = () => {
   const [positions, setPositions] = useState([]);

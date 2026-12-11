@@ -5,13 +5,13 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { Button, LoadingSpinner, Icon, PageHeader } from '../../../components/common';
-import { programService, electionService, votingService } from '../../../services';
-import { useAuth } from '../../../hooks/useAuth';
-import { useBranding } from '../../../hooks/useBranding';
-import { formatNumber } from '../../../utils/formatters';
-import '../admin-system.css';
+import { Container } from '../../../../components/layout';
+import { Button, LoadingSpinner, Icon, PageHeader } from '../../../../components/common';
+import { programService, electionService, votingService } from '../../../../services';
+import { useAuth } from '../../../../hooks/useAuth';
+import { useBranding } from '../../../../hooks/useBranding';
+import { formatNumber } from '../../../../utils/formatters';
+import '../../styles/admin-system.css';
 
 // Reshape the `/voting/results/breakdown/` response into the
 // `studentsByDept` and `votesByCategory` structures the PDF generators

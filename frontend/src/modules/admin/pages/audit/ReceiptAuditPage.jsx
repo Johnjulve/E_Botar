@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, Modal, Icon, PageHeader } from '../../../components/common';
-import { electionService, votingService } from '../../../services';
-import { getInitials } from '../../../utils/helpers';
-import { formatDate } from '../../../utils/formatters';
-import { useTableSort } from '../../../hooks/useTableSort';
-import { useSlidingWindowPagination } from '../../../hooks/useSlidingWindowPagination';
-import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin-audit.css';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, Modal, Icon, PageHeader } from '../../../../components/common';
+import { electionService, votingService } from '../../../../services';
+import { getInitials } from '../../../../utils/helpers';
+import { formatDate } from '../../../../utils/formatters';
+import { useTableSort } from '../../../../hooks/useTableSort';
+import { useSlidingWindowPagination } from '../../../../hooks/useSlidingWindowPagination';
+import { SortableHeader } from '../../../../components/common/SortableHeader';
+import '../../styles/admin-audit.css';
 
 const STATUS_LABELS = {
   verified: 'Verified',

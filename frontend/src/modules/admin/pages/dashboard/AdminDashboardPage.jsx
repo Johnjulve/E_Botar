@@ -5,11 +5,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { Icon, LoadingSpinner, PageHeader } from '../../../components/common';
-import { electionService, candidateService, authService } from '../../../services';
-import { formatNumber } from '../../../utils/formatters';
-import '../admin-dashboard.css';
+import { Container } from '../../../../components/layout';
+import { Icon, LoadingSpinner, PageHeader } from '../../../../components/common';
+import { electionService, candidateService, authService } from '../../../../services';
+import { formatNumber } from '../../../../utils/formatters';
+import '../../styles/admin-dashboard.css';
 
 const dashboardMetrics = [
   { key: 'totalElections', label: 'Total Elections', icon: 'calendar' },

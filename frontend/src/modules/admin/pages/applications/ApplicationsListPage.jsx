@@ -5,12 +5,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, Icon, PageHeader } from '../../../components/common';
-import { candidateService } from '../../../services';
-import { formatDate, getApplicationStatus } from '../../../utils/formatters';
-import { getInitials } from '../../../utils/helpers';
-import '../admin-applications.css';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, Icon, PageHeader } from '../../../../components/common';
+import { candidateService } from '../../../../services';
+import { formatDate, getApplicationStatus } from '../../../../utils/formatters';
+import { getInitials } from '../../../../utils/helpers';
+import '../../styles/admin-applications.css';
 
 const getStatusModifier = (variant) => {
   switch (variant) {

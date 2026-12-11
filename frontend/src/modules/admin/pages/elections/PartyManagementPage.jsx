@@ -4,13 +4,13 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Container } from '../../../components/layout';
+import { Container } from '../../../../components/layout';
 import { Link } from 'react-router-dom';
-import { LoadingSpinner, Modal, Icon, PageHeader } from '../../../components/common';
-import { electionService } from '../../../services';
-import { useTableSort } from '../../../hooks/useTableSort';
-import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin-elections.css';
+import { LoadingSpinner, Modal, Icon, PageHeader } from '../../../../components/common';
+import { electionService } from '../../../../services';
+import { useTableSort } from '../../../../hooks/useTableSort';
+import { SortableHeader } from '../../../../components/common/SortableHeader';
+import '../../styles/admin-elections.css';
 
 const PartyManagementPage = () => {
   const [parties, setParties] = useState([]);

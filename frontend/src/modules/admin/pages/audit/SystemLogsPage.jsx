@@ -5,11 +5,11 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, Alert, Icon, PageHeader, Badge, Button } from '../../../components/common';
-import { logService } from '../../../services';
-import { formatDate } from '../../../utils/formatters';
-import '../admin.css';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, Alert, Icon, PageHeader, Badge, Button } from '../../../../components/common';
+import { logService } from '../../../../services';
+import { formatDate } from '../../../../utils/formatters';
+import '../../styles/admin-logs.css';
 
 const defaultSummary = {
   total: 0,

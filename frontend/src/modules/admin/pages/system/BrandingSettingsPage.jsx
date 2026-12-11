@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Form, Row, Col, Spinner } from 'react-bootstrap';
-import { Container } from '../../../components/layout';
-import { Button, Modal, Icon, LoadingSpinner, Alert, ToastNotification, PageHeader } from '../../../components/common';
-import { useAuth } from '../../../hooks/useAuth';
-import { useBranding } from '../../../hooks/useBranding';
-import systemService from '../../../services/systemService';
+import { Container } from '../../../../components/layout';
+import { Button, Modal, Icon, LoadingSpinner, Alert, ToastNotification, PageHeader } from '../../../../components/common';
+import { useAuth } from '../../../../hooks/useAuth';
+import { useBranding } from '../../../../hooks/useBranding';
+import systemService from '../../../../services/systemService';
 import {
   loadSavedPresets,
   savePresetsToStorage,
   DEFAULT_INSTITUTION_PRESETS,
-} from '../../../utils/themeEngine';
-import { compressImageClientSide } from '../../../utils/imageCompressor';
-import './branding-settings.css';
-import logoFallback from '../../../assets/images/logo.png';
+} from '../../../../utils/themeEngine';
+import { compressImageClientSide } from '../../../../utils/imageCompressor';
+import '../../styles/branding-settings.css';
+import logoFallback from '../../../../assets/images/logo.png';
 
 const BrandingSettingsPage = () => {
   const { isAdmin } = useAuth();

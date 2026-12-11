@@ -5,12 +5,12 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, Icon, PageHeader } from '../../../components/common';
-import { electionService } from '../../../services';
-import { useAuth } from '../../../hooks/useAuth';
-import { formatDate, getElectionStatus } from '../../../utils/formatters';
-import '../admin-elections.css';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, Icon, PageHeader } from '../../../../components/common';
+import { electionService } from '../../../../services';
+import { useAuth } from '../../../../hooks/useAuth';
+import { formatDate, getElectionStatus } from '../../../../utils/formatters';
+import '../../styles/admin-elections.css';
 
 const getStatusBadgeModifier = (status) => {
   switch (status?.label) {

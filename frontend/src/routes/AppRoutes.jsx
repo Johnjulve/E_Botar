@@ -37,22 +37,22 @@ const ProfileEditPage = lazy(() => import('../modules/profile/pages/ProfileEditP
 const DashboardPage = lazy(() => import('../modules/profile/pages/DashboardPage'));
 
 // Admin Pages (Lazy)
-const AdminDashboardPage = lazy(() => import('../modules/admin/pages/AdminDashboardPage'));
-const ElectionManagementPage = lazy(() => import('../modules/admin/pages/ElectionManagementPage'));
-const ElectionFormPage = lazy(() => import('../modules/admin/pages/ElectionFormPage'));
-const ApplicationReviewPage = lazy(() => import('../modules/admin/pages/ApplicationReviewPage'));
-const ApplicationsListPage = lazy(() => import('../modules/admin/pages/ApplicationsListPage'));
-const UserManagementPage = lazy(() => import('../modules/admin/pages/UserManagementPage'));
-const SystemLogsPage = lazy(() => import('../modules/admin/pages/SystemLogsPage'));
-const ProgramManagementPage = lazy(() => import('../modules/admin/pages/ProgramManagementPage'));
-const PartyManagementPage = lazy(() => import('../modules/admin/pages/PartyManagementPage'));
-const PositionManagementPage = lazy(() => import('../modules/admin/pages/PositionManagementPage'));
-const DataExportPage = lazy(() => import('../modules/admin/pages/DataExportPage'));
-const UserDirectoryPage = lazy(() => import('../modules/admin/pages/UserDirectoryPage'));
-const VotingStatusPage = lazy(() => import('../modules/admin/pages/VotingStatusPage'));
-const ReceiptAuditPage = lazy(() => import('../modules/admin/pages/ReceiptAuditPage'));
-const MaintenanceFeaturesPage = lazy(() => import('../modules/admin/pages/MaintenanceFeaturesPage'));
-const BrandingSettingsPage = lazy(() => import('../modules/admin/pages/BrandingSettingsPage'));
+const AdminDashboardPage = lazy(() => import('../modules/admin/pages/dashboard/AdminDashboardPage'));
+const ElectionManagementPage = lazy(() => import('../modules/admin/pages/elections/ElectionManagementPage'));
+const ElectionFormPage = lazy(() => import('../modules/admin/pages/elections/ElectionFormPage'));
+const ApplicationReviewPage = lazy(() => import('../modules/admin/pages/applications/ApplicationReviewPage'));
+const ApplicationsListPage = lazy(() => import('../modules/admin/pages/applications/ApplicationsListPage'));
+const UserManagementPage = lazy(() => import('../modules/admin/pages/users/UserManagementPage'));
+const SystemLogsPage = lazy(() => import('../modules/admin/pages/audit/SystemLogsPage'));
+const ProgramManagementPage = lazy(() => import('../modules/admin/pages/system/ProgramManagementPage'));
+const PartyManagementPage = lazy(() => import('../modules/admin/pages/elections/PartyManagementPage'));
+const PositionManagementPage = lazy(() => import('../modules/admin/pages/elections/PositionManagementPage'));
+const DataExportPage = lazy(() => import('../modules/admin/pages/system/DataExportPage'));
+const UserDirectoryPage = lazy(() => import('../modules/admin/pages/users/UserDirectoryPage'));
+const VotingStatusPage = lazy(() => import('../modules/admin/pages/audit/VotingStatusPage'));
+const ReceiptAuditPage = lazy(() => import('../modules/admin/pages/audit/ReceiptAuditPage'));
+const MaintenanceFeaturesPage = lazy(() => import('../modules/admin/pages/system/MaintenanceFeaturesPage'));
+const BrandingSettingsPage = lazy(() => import('../modules/admin/pages/system/BrandingSettingsPage'));
 
 
 const AppRoutes = () => {

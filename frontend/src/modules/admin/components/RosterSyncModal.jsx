@@ -7,7 +7,7 @@
 import React, { useState, useRef } from 'react';
 import { Modal, Button, Icon, LoadingSpinner } from '../../../components/common';
 import { authService } from '../../../services';
-import '../admin-users.css';
+import '../styles/admin-users.css';
 
 const SAMPLE_CSV_CONTENT = `Student ID,Email,First Name,Last Name,Course,Year Level,Section
 2024-10001,john.doe@university.edu.ph,John,Doe,BSCS,1st Year,A

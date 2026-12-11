@@ -7,12 +7,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Form } from 'react-bootstrap';
-import { Container } from '../../../components/layout';
-import { Button, Icon, LoadingSpinner, PageHeader, ToastNotification } from '../../../components/common';
-import systemService, { DEFAULT_FEATURE_FLAGS } from '../../../services/systemService';
-import { useAuth } from '../../../hooks/useAuth';
-import { useBranding } from '../../../hooks/useBranding';
-import '../admin-system.css';
+import { Container } from '../../../../components/layout';
+import { Button, Icon, LoadingSpinner, PageHeader, ToastNotification } from '../../../../components/common';
+import systemService, { DEFAULT_FEATURE_FLAGS } from '../../../../services/systemService';
+import { useAuth } from '../../../../hooks/useAuth';
+import { useBranding } from '../../../../hooks/useBranding';
+import '../../styles/admin-system.css';
 
 /** Persisted toggles — password login is never disabled; Google can be switched off below. */
 const MAINTENANCE_FLAG_KEYS = [

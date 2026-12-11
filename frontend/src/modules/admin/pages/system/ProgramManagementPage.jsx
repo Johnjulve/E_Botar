@@ -5,12 +5,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, Icon, PageHeader } from '../../../components/common';
-import { programService } from '../../../services';
-import { useTableSort } from '../../../hooks/useTableSort';
-import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin-system.css';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, Icon, PageHeader } from '../../../../components/common';
+import { programService } from '../../../../services';
+import { useTableSort } from '../../../../hooks/useTableSort';
+import { SortableHeader } from '../../../../components/common/SortableHeader';
+import '../../styles/admin-system.css';
 
 const ProgramManagementPage = () => {
   const [programs, setPrograms] = useState([]);

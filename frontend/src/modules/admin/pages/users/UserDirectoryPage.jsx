@@ -5,13 +5,13 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, SearchBar, Icon, PageHeader } from '../../../components/common';
-import { authService, adaptUserProfileList } from '../../../services';
-import { getInitials, formatYearLevelNumeric, parseYearLevelNumber } from '../../../utils/helpers';
-import { useTableSort } from '../../../hooks/useTableSort';
-import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin-users.css';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, SearchBar, Icon, PageHeader } from '../../../../components/common';
+import { authService, adaptUserProfileList } from '../../../../services';
+import { getInitials, formatYearLevelNumeric, parseYearLevelNumber } from '../../../../utils/helpers';
+import { useTableSort } from '../../../../hooks/useTableSort';
+import { SortableHeader } from '../../../../components/common/SortableHeader';
+import '../../styles/admin-users.css';
 
 const UserDirectoryPage = () => {
   const [loading, setLoading] = useState(true);
