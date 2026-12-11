@@ -4,8 +4,9 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, Icon } from '../../../components/common';
+import { LoadingSpinner, Icon, PageHeader } from '../../../components/common';
 import { authService, electionService, votingService, adaptVotingStatusList } from '../../../services';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { formatNumber } from '../../../utils/formatters';
@@ -13,7 +14,7 @@ import { formatYearLevelNumeric, parseYearLevelNumber } from '../../../utils/hel
 import { useTableSort } from '../../../hooks/useTableSort';
 import { useSlidingWindowPagination } from '../../../hooks/useSlidingWindowPagination';
 import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin.css';
+import '../admin-audit.css';
 
 const csvEscape = (val) => {
   const s = String(val ?? '');
@@ -335,485 +336,512 @@ const VotingStatusPage = () => {
 
   return (
     <Container>
-      <div className="admin-header">
-        <h1>
-          <Icon name="vote" size={28} className="admin-icon-primary" />
-          Voting Status
-        </h1>
-        <p>View who has voted and who has not for a selected election.</p>
-      </div>
+      <div className="admin-audit-page admin-voting-status-page">
+        <PageHeader
+          title="Voting Status"
+          subtitle="View who has voted and who has not for a selected election."
+          icon={<Icon name="vote" size={22} />}
+          actions={
+            <Link to="/admin" className="btn btn-secondary btn-sm">
+              Back to Dashboard
+            </Link>
+          }
+        />
 
-      {selectedElection && summary && (
-        <div className="admin-users-stats-grid three-cols">
-          <div
-            className={`admin-users-stat-card ${filters.has_voted === '' ? 'active' : ''}`}
-            onClick={() => handleFilterChange('has_voted', '')}
-            title="Show all eligible students"
-          >
-            <div className="admin-users-stat-icon total">
-              <Icon name="users" size={20} />
-            </div>
-            <div className="admin-users-stat-value">
-              {formatNumber(summary.total_eligible_students || 0)}
-            </div>
-            <div className="admin-users-stat-label">Total Eligible</div>
+        {selectedElection && summary && (
+          <div className="admin-audit-stats-grid">
+            <button
+              type="button"
+              className={`admin-audit-stat-card ${filters.has_voted === '' ? 'is-active' : ''}`}
+              onClick={() => handleFilterChange('has_voted', '')}
+              aria-pressed={filters.has_voted === ''}
+              title="Show all eligible students"
+            >
+              <span className="admin-audit-stat-icon admin-audit-stat-icon--total" aria-hidden="true">
+                <Icon name="users" size={20} />
+              </span>
+              <span className="admin-audit-stat-value font-mono-tabular">
+                {formatNumber(summary.total_eligible_students || 0)}
+              </span>
+              <span className="admin-audit-stat-label">Total Eligible</span>
+            </button>
+            <button
+              type="button"
+              className={`admin-audit-stat-card ${filters.has_voted === 'true' ? 'is-active' : ''}`}
+              onClick={() => handleFilterChange('has_voted', 'true')}
+              aria-pressed={filters.has_voted === 'true'}
+              title="Filter by voted students"
+            >
+              <span className="admin-audit-stat-icon admin-audit-stat-icon--voted" aria-hidden="true">
+                <Icon name="checkCircle" size={20} />
+              </span>
+              <span className="admin-audit-stat-value font-mono-tabular">
+                {formatNumber(summary.total_voted || 0)}
+              </span>
+              <span className="admin-audit-stat-label">Total Voted</span>
+            </button>
+            <button
+              type="button"
+              className={`admin-audit-stat-card ${filters.has_voted === 'false' ? 'is-active' : ''}`}
+              onClick={() => handleFilterChange('has_voted', 'false')}
+              aria-pressed={filters.has_voted === 'false'}
+              title="Filter by students who have not voted"
+            >
+              <span className="admin-audit-stat-icon admin-audit-stat-icon--pending" aria-hidden="true">
+                <Icon name="clock" size={20} />
+              </span>
+              <span className="admin-audit-stat-value font-mono-tabular">
+                {formatNumber(summary.total_not_voted || 0)}
+              </span>
+              <span className="admin-audit-stat-label">Total Not Voted</span>
+            </button>
           </div>
-          <div
-            className={`admin-users-stat-card ${filters.has_voted === 'true' ? 'active' : ''}`}
-            onClick={() => handleFilterChange('has_voted', 'true')}
-            title="Filter by voted students"
-          >
-            <div className="admin-users-stat-icon verified">
-              <Icon name="checkCircle" size={20} />
-            </div>
-            <div className="admin-users-stat-value">
-              {formatNumber(summary.total_voted || 0)}
-            </div>
-            <div className="admin-users-stat-label">Total Voted</div>
-          </div>
-          <div
-            className={`admin-users-stat-card ${filters.has_voted === 'false' ? 'active' : ''}`}
-            onClick={() => handleFilterChange('has_voted', 'false')}
-            title="Filter by students who have not voted"
-          >
-            <div className="admin-users-stat-icon admin">
-              <Icon name="clock" size={20} />
-            </div>
-            <div className="admin-users-stat-value">
-              {formatNumber(summary.total_not_voted || 0)}
-            </div>
-            <div className="admin-users-stat-label">Total Not Voted</div>
-          </div>
-        </div>
-      )}
+        )}
 
-      {/* Filter & Action Toolbar */}
-      <div className="admin-users-toolbar-card" ref={dropdownRef}>
-        <div className="admin-users-toolbar-left">
-          {/* Search Input Pill */}
-          <div className="admin-users-search-pill">
-            <Icon name="search" size={16} className="admin-users-search-icon" />
-            <input
-              type="text"
-              value={filters.search}
-              onChange={(e) => handleFilterChange('search', e.target.value)}
-              placeholder="Search by name, email, username, or student ID..."
-              className="admin-users-search-input"
-            />
-            {filters.search && (
+        {/* Filter & Action Toolbar */}
+        <div className="admin-audit-toolbar" ref={dropdownRef}>
+          <div className="admin-audit-toolbar-left">
+            {/* Search Input Pill */}
+            <div className="admin-audit-search">
+              <Icon name="search" size={16} className="admin-audit-search-icon" aria-hidden="true" />
+              <input
+                type="text"
+                value={filters.search}
+                onChange={(e) => handleFilterChange('search', e.target.value)}
+                placeholder="Search by name, email, username, or student ID..."
+                aria-label="Search students"
+                className="admin-audit-search-input"
+              />
+              {filters.search && (
+                <button
+                  type="button"
+                  className="admin-audit-search-clear"
+                  onClick={() => handleFilterChange('search', '')}
+                  aria-label="Clear search"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            {/* Election Dropdown Pill */}
+            <div className="admin-audit-dropdown-wrap">
               <button
                 type="button"
-                className="admin-users-search-clear"
-                onClick={() => handleFilterChange('search', '')}
+                className={`admin-audit-dropdown-btn ${selectedElectionId ? 'is-active' : ''}`}
+                aria-expanded={activeDropdown === 'election'}
+                onClick={() => setActiveDropdown((prev) => (prev === 'election' ? null : 'election'))}
               >
-                ×
+                <span className="admin-audit-dropdown-title">
+                  <span>Election</span>
+                  <Icon name="chevronDown" size={12} />
+                </span>
+                <span className="admin-audit-dropdown-sub">
+                  {selectedElection ? selectedElection.title : 'Select Election'}
+                </span>
               </button>
-            )}
-          </div>
-
-          {/* Election Dropdown Pill */}
-          <div className="admin-filter-dropdown-wrapper">
-            <button
-              type="button"
-              className={`admin-filter-dropdown-btn ${selectedElectionId ? 'active' : ''}`}
-              onClick={() => setActiveDropdown((prev) => (prev === 'election' ? null : 'election'))}
-            >
-              <div className="admin-filter-dropdown-title">
-                <span>Election</span>
-                <Icon name="chevronDown" size={12} />
-              </div>
-              <div className="admin-filter-dropdown-sub">
-                {selectedElection ? selectedElection.title : 'Select Election'}
-              </div>
-            </button>
-            {activeDropdown === 'election' && (
-              <div className="admin-dropdown-popover">
-                <div
-                  className={`admin-filter-dropdown-item ${!selectedElectionId ? 'active font-bold' : ''}`}
-                  style={{ padding: '0.4rem 0.6rem', cursor: 'pointer', borderRadius: '6px' }}
-                  onClick={() => {
-                    setSelectedElectionId('');
-                    setActiveDropdown(null);
-                  }}
-                >
-                  -- Select election --
-                </div>
-                {elections.map((election) => (
-                  <div
-                    key={election.id}
-                    className={`admin-filter-dropdown-item ${String(selectedElectionId) === String(election.id) ? 'active font-bold' : ''}`}
-                    style={{ padding: '0.4rem 0.6rem', cursor: 'pointer', borderRadius: '6px' }}
-                    onClick={() => {
-                      setSelectedElectionId(election.id);
-                      setActiveDropdown(null);
-                    }}
-                  >
-                    {election.title}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Vote Status Dropdown Pill */}
-          <div className="admin-filter-dropdown-wrapper">
-            <button
-              type="button"
-              className={`admin-filter-dropdown-btn ${filters.has_voted !== '' ? 'active' : ''}`}
-              onClick={() => setActiveDropdown((prev) => (prev === 'has_voted' ? null : 'has_voted'))}
-            >
-              <div className="admin-filter-dropdown-title">
-                <span>Vote Status</span>
-                <Icon name="chevronDown" size={12} />
-              </div>
-              <div className="admin-filter-dropdown-sub">
-                {filters.has_voted === 'true'
-                  ? 'Voted'
-                  : filters.has_voted === 'false'
-                    ? 'Not Voted'
-                    : 'All Statuses'}
-              </div>
-            </button>
-            {activeDropdown === 'has_voted' && (
-              <div className="admin-dropdown-popover">
-                {[
-                  { key: '', label: 'All Statuses' },
-                  { key: 'true', label: 'Voted' },
-                  { key: 'false', label: 'Not Voted' },
-                ].map((st) => (
-                  <div
-                    key={st.key}
-                    className={`admin-filter-dropdown-item ${filters.has_voted === st.key ? 'active font-bold' : ''}`}
-                    style={{ padding: '0.4rem 0.6rem', cursor: 'pointer', borderRadius: '6px' }}
-                    onClick={() => {
-                      handleFilterChange('has_voted', st.key);
-                      setActiveDropdown(null);
-                    }}
-                  >
-                    {st.label}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Advanced Filters Button */}
-          <button
-            type="button"
-            className={`admin-advanced-toggle-btn ${showSearchFilters ? 'active' : ''}`}
-            onClick={() => setShowSearchFilters((prev) => !prev)}
-          >
-            <Icon name="sliders" size={15} />
-            <span>Advanced Filters</span>
-            {activeFilterCount > 0 && (
-              <span className="admin-filter-badge">{activeFilterCount}</span>
-            )}
-          </button>
-        </div>
-
-        <div className="admin-users-toolbar-right">
-          <button
-            type="button"
-            className="admin-btn-export-csv"
-            onClick={handleExportCsv}
-            disabled={!rows.length || !selectedElectionId}
-            title={selectedElectionId ? `Export current page (${paginatedRows.length} rows) as CSV` : 'Select an election to export'}
-          >
-            <Icon name="download" size={16} />
-            <span>Export CSV</span>
-          </button>
-        </div>
-      </div>
-
-      {selectedElectionId && showSearchFilters && (
-        <div className="admin-search-container">
-          <div className="admin-advanced-search-panel">
-              <div className="admin-advanced-search-row">
-                <span className="admin-advanced-search-label">Voting status:</span>
-                <div className="admin-advanced-search-chips" style={{ alignItems: 'center' }}>
-                  <select
-                    value={filters.has_voted}
-                    onChange={(e) => handleFilterChange('has_voted', e.target.value)}
-                    className="admin-form-input"
-                    style={{ maxWidth: '220px' }}
-                  >
-                    <option value="">All</option>
-                    <option value="true">Voted</option>
-                    <option value="false">Not Voted</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="admin-advanced-search-row">
-                <span className="admin-advanced-search-label">Search in (text box):</span>
-                <div className="admin-advanced-search-chips">
-                  <label className="admin-filter-chip">
-                    <input
-                      type="checkbox"
-                      checked={searchFields.name}
-                      onChange={() => toggleSearchField('name')}
-                    />
-                    <span>Name</span>
-                  </label>
-                  <label className="admin-filter-chip">
-                    <input
-                      type="checkbox"
-                      checked={searchFields.email}
-                      onChange={() => toggleSearchField('email')}
-                    />
-                    <span>Email</span>
-                  </label>
-                  <label className="admin-filter-chip">
-                    <input
-                      type="checkbox"
-                      checked={searchFields.username}
-                      onChange={() => toggleSearchField('username')}
-                    />
-                    <span>Username</span>
-                  </label>
-                  <label className="admin-filter-chip">
-                    <input
-                      type="checkbox"
-                      checked={searchFields.studentId}
-                      onChange={() => toggleSearchField('studentId')}
-                    />
-                    <span>ID</span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="admin-advanced-search-row admin-advanced-search-row-stack">
-                <span className="admin-advanced-search-label">Courses:</span>
-                <div className="admin-course-listbox">
-                  <input
-                    type="search"
-                    className="admin-course-listbox-search form-control form-control-sm"
-                    placeholder="Search courses by name, code, or department…"
-                    value={courseFilters.courseListSearch}
-                    onChange={(e) =>
-                      setCourseFilters((prev) => ({
-                        ...prev,
-                        courseListSearch: e.target.value,
-                      }))
-                    }
-                    aria-label="Filter course list"
-                    disabled={courseCatalog.length === 0}
-                  />
-                  {courseCatalog.length === 0 ? (
-                    <span className="text-muted small d-block mt-2">Loading courses…</span>
-                  ) : (
-                    <>
-                      <div className="admin-course-listbox-meta">
-                        <span>
-                          {filteredCourseCatalog.length} of {courseCatalog.length} shown
-                          {courseFilters.advancedCourseCodes.length > 0 && (
-                            <> · {courseFilters.advancedCourseCodes.length} selected</>
-                          )}
-                        </span>
-                      </div>
-                      <div
-                        className="admin-course-listbox-list"
-                        role="listbox"
-                        aria-multiselectable="true"
-                        aria-label="Courses. Use checkboxes to select multiple."
-                      >
-                        {filteredCourseCatalog.length === 0 ? (
-                          <div className="admin-course-listbox-empty text-muted small">No courses match your search.</div>
-                        ) : (
-                          filteredCourseCatalog.map((c) => {
-                            const code = c.code;
-                            const checked = courseFilters.advancedCourseCodes.includes(code);
-                            return (
-                              <label
-                                key={code}
-                                className={`admin-course-listbox-option ${checked ? 'admin-course-listbox-option-selected' : ''}`}
-                                role="option"
-                                aria-selected={checked}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleAdvancedCourse(code)}
-                                />
-                                <span className="admin-course-listbox-option-text">
-                                  <span className="admin-course-listbox-name">{c.name || code}</span>
-                                  <span className="admin-course-listbox-code">{code}</span>
-                                  {(c.department_name || c.department) && (
-                                    <span className="admin-course-listbox-dept">
-                                      {c.department_name || c.department}
-                                    </span>
-                                  )}
-                                </span>
-                              </label>
-                            );
-                          })
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <div className="admin-advanced-search-row">
-                <span className="admin-advanced-search-label">Year level:</span>
-                <div className="admin-advanced-search-chips">
-                  {uniqueYearLevels.length === 0 ? (
-                    <span className="text-muted small">No year levels in current list</span>
-                  ) : (
-                    uniqueYearLevels.map((yl) => {
-                      const checked = courseFilters.advancedYearLevels.includes(yl);
-                      return (
-                        <label key={yl} className={`admin-filter-chip ${checked ? 'admin-filter-chip-active' : ''}`}>
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleAdvancedYear(yl)}
-                          />
-                          <span>{yl}</span>
-                        </label>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              {(courseFilters.advancedCourseCodes.length > 0 || courseFilters.advancedYearLevels.length > 0) && (
-                <div className="admin-advanced-search-actions">
+              {activeDropdown === 'election' && (
+                <div className="admin-audit-popover">
                   <button
                     type="button"
-                    className="admin-btn secondary admin-btn-small"
-                    onClick={clearAdvancedAttributeFilters}
-                  >
-                    Clear course / year filters
-                  </button>
-                </div>
-              )}
-          </div>
-        </div>
-      )}
-
-      {selectedElectionId ? (
-        rows.length > 0 ? (
-          <div className="admin-table-container">
-            <div className="admin-table-wrapper">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <SortableHeader label="FIRST NAME" sortKey="first_name" sortConfig={sortConfig} onSort={handleSort} />
-                    <SortableHeader label="MIDDLE NAME" sortKey="middle_name" sortConfig={sortConfig} onSort={handleSort} />
-                    <SortableHeader label="LAST NAME" sortKey="last_name" sortConfig={sortConfig} onSort={handleSort} />
-                    <SortableHeader label="ID" sortKey="id" sortConfig={sortConfig} onSort={handleSort} />
-                    <SortableHeader label="COURSE" sortKey="course" sortConfig={sortConfig} onSort={handleSort} />
-                    <SortableHeader label="YEAR LEVEL" sortKey="year_level" sortConfig={sortConfig} onSort={handleSort} />
-                    <SortableHeader label="VOTE STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {paginatedRows.map((u) => (
-                    <tr key={u.id}>
-                      <td>{u.user?.first_name || '—'}</td>
-                      <td>{u.middle_name || '—'}</td>
-                      <td>{u.user?.last_name || '—'}</td>
-                      <td>
-                        <div className="admin-user-id">{u.student_id || u.user?.username || '—'}</div>
-                      </td>
-                      <td>
-                        {u.course?.name || u.course?.code ? (
-                          <span>{u.course?.name || u.course?.code}</span>
-                        ) : (
-                          <span className="admin-user-not-specified">Not specified</span>
-                        )}
-                      </td>
-                      <td>
-                        {formatYearLevelNumeric(u.year_level) || (
-                          <span className="admin-user-not-specified">N/A</span>
-                        )}
-                      </td>
-                      <td className="text-center">
-                        {u.has_voted ? (
-                          <span className="admin-status-badge-table admin-status-badge-active-table">
-                            <Icon name="checkCircle" size={14} />
-                            Voted
-                          </span>
-                        ) : (
-                          <span className="admin-status-badge-table admin-status-badge-inactive-table">
-                            <Icon name="clock" size={14} />
-                            Not Voted
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="admin-pagination">
-              <div className="admin-pagination-left">
-                <span className="admin-pagination-title">
-                  Page {safeCurrentPage} of {totalPages}
-                </span>
-                <span className="admin-pagination-range">
-                  ({totalCount === 0 ? 0 : startIndexDisplay}-{endIndexDisplay} of {totalCount})
-                </span>
-              </div>
-
-              <div className="admin-pagination-right">
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-small"
-                  onClick={prevPage}
-                  disabled={safeCurrentPage <= 1}
-                >
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-small"
-                  onClick={nextPage}
-                  disabled={safeCurrentPage >= totalPages}
-                >
-                  Next
-                </button>
-
-                <div className="admin-pagination-view">
-                  <label className="admin-pagination-view-label">View</label>
-                  <select
-                    className="admin-pagination-view-select"
-                    value={String(pageSize)}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
+                    className={`admin-audit-dropdown-item ${!selectedElectionId ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      setSelectedElectionId('');
+                      setActiveDropdown(null);
                     }}
                   >
-                    <option value="20">20</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                  </select>
+                    -- Select election --
+                  </button>
+                  {elections.map((election) => (
+                    <button
+                      type="button"
+                      key={election.id}
+                      className={`admin-audit-dropdown-item ${String(selectedElectionId) === String(election.id) ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        setSelectedElectionId(election.id);
+                        setActiveDropdown(null);
+                      }}
+                    >
+                      {election.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Vote Status Dropdown Pill */}
+            <div className="admin-audit-dropdown-wrap">
+              <button
+                type="button"
+                className={`admin-audit-dropdown-btn ${filters.has_voted !== '' ? 'is-active' : ''}`}
+                aria-expanded={activeDropdown === 'has_voted'}
+                onClick={() => setActiveDropdown((prev) => (prev === 'has_voted' ? null : 'has_voted'))}
+              >
+                <span className="admin-audit-dropdown-title">
+                  <span>Vote Status</span>
+                  <Icon name="chevronDown" size={12} />
+                </span>
+                <span className="admin-audit-dropdown-sub">
+                  {filters.has_voted === 'true'
+                    ? 'Voted'
+                    : filters.has_voted === 'false'
+                      ? 'Not Voted'
+                      : 'All Statuses'}
+                </span>
+              </button>
+              {activeDropdown === 'has_voted' && (
+                <div className="admin-audit-popover">
+                  {[
+                    { key: '', label: 'All Statuses' },
+                    { key: 'true', label: 'Voted' },
+                    { key: 'false', label: 'Not Voted' },
+                  ].map((st) => (
+                    <button
+                      type="button"
+                      key={st.key}
+                      className={`admin-audit-dropdown-item ${filters.has_voted === st.key ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        handleFilterChange('has_voted', st.key);
+                        setActiveDropdown(null);
+                      }}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Advanced Filters Button */}
+            <button
+              type="button"
+              className={`admin-audit-advanced-btn ${showSearchFilters ? 'is-active' : ''}`}
+              aria-expanded={showSearchFilters}
+              onClick={() => setShowSearchFilters((prev) => !prev)}
+            >
+              <Icon name="sliders" size={15} />
+              <span>Advanced Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="admin-audit-filter-count font-mono-tabular">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div className="admin-audit-toolbar-right">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleExportCsv}
+              disabled={!rows.length || !selectedElectionId}
+              title={selectedElectionId ? `Export current page (${paginatedRows.length} rows) as CSV` : 'Select an election to export'}
+            >
+              <Icon name="download" size={15} />
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        {selectedElectionId && showSearchFilters && (
+          <div className="admin-audit-advanced-panel">
+            <div className="admin-audit-advanced-row">
+              <label htmlFor="voting-status-advanced-select" className="admin-audit-advanced-label">
+                Voting status
+              </label>
+              <select
+                id="voting-status-advanced-select"
+                value={filters.has_voted}
+                onChange={(e) => handleFilterChange('has_voted', e.target.value)}
+                className="form-select form-select-sm admin-audit-advanced-select"
+              >
+                <option value="">All</option>
+                <option value="true">Voted</option>
+                <option value="false">Not Voted</option>
+              </select>
+            </div>
+
+            <div className="admin-audit-advanced-row">
+              <span className="admin-audit-advanced-label">Search in</span>
+              <div className="admin-audit-chips">
+                <label className={`admin-audit-chip ${searchFields.name ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.name}
+                    onChange={() => toggleSearchField('name')}
+                  />
+                  <span>Name</span>
+                </label>
+                <label className={`admin-audit-chip ${searchFields.email ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.email}
+                    onChange={() => toggleSearchField('email')}
+                  />
+                  <span>Email</span>
+                </label>
+                <label className={`admin-audit-chip ${searchFields.username ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.username}
+                    onChange={() => toggleSearchField('username')}
+                  />
+                  <span>Username</span>
+                </label>
+                <label className={`admin-audit-chip ${searchFields.studentId ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.studentId}
+                    onChange={() => toggleSearchField('studentId')}
+                  />
+                  <span>ID</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="admin-audit-advanced-row admin-audit-advanced-row--stack">
+              <span className="admin-audit-advanced-label">Courses</span>
+              <div className="admin-audit-listbox">
+                <input
+                  type="search"
+                  className="form-control form-control-sm"
+                  placeholder="Search courses by name, code, or department…"
+                  value={courseFilters.courseListSearch}
+                  onChange={(e) =>
+                    setCourseFilters((prev) => ({
+                      ...prev,
+                      courseListSearch: e.target.value,
+                    }))
+                  }
+                  aria-label="Filter course list"
+                  disabled={courseCatalog.length === 0}
+                />
+                {courseCatalog.length === 0 ? (
+                  <span className="admin-audit-muted-note">Loading courses…</span>
+                ) : (
+                  <>
+                    <div className="admin-audit-listbox-meta font-mono-tabular">
+                      {filteredCourseCatalog.length} of {courseCatalog.length} shown
+                      {courseFilters.advancedCourseCodes.length > 0 && (
+                        <> · {courseFilters.advancedCourseCodes.length} selected</>
+                      )}
+                    </div>
+                    <div
+                      className="admin-audit-listbox-list"
+                      role="listbox"
+                      aria-multiselectable="true"
+                      aria-label="Courses. Use checkboxes to select multiple."
+                    >
+                      {filteredCourseCatalog.length === 0 ? (
+                        <div className="admin-audit-muted-note">No courses match your search.</div>
+                      ) : (
+                        filteredCourseCatalog.map((c) => {
+                          const code = c.code;
+                          const checked = courseFilters.advancedCourseCodes.includes(code);
+                          return (
+                            <label
+                              key={code}
+                              className={`admin-audit-listbox-option ${checked ? 'is-selected' : ''}`}
+                              role="option"
+                              aria-selected={checked}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleAdvancedCourse(code)}
+                              />
+                              <span className="admin-audit-listbox-text">
+                                <span className="admin-audit-listbox-name">{c.name || code}</span>
+                                <span className="admin-audit-listbox-code font-mono-tabular">{code}</span>
+                                {(c.department_name || c.department) && (
+                                  <span className="admin-audit-listbox-dept">
+                                    {c.department_name || c.department}
+                                  </span>
+                                )}
+                              </span>
+                            </label>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="admin-audit-advanced-row">
+              <span className="admin-audit-advanced-label">Year level</span>
+              <div className="admin-audit-chips">
+                {uniqueYearLevels.length === 0 ? (
+                  <span className="admin-audit-muted-note">No year levels in current list</span>
+                ) : (
+                  uniqueYearLevels.map((yl) => {
+                    const checked = courseFilters.advancedYearLevels.includes(yl);
+                    return (
+                      <label key={yl} className={`admin-audit-chip ${checked ? 'is-active' : ''}`}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleAdvancedYear(yl)}
+                        />
+                        <span className="font-mono-tabular">{yl}</span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {(courseFilters.advancedCourseCodes.length > 0 || courseFilters.advancedYearLevels.length > 0) && (
+              <div className="admin-audit-advanced-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={clearAdvancedAttributeFilters}
+                >
+                  Clear course / year filters
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {selectedElectionId ? (
+          rows.length > 0 ? (
+            <div className="admin-audit-table-card">
+              <div className="admin-audit-table-scroll">
+                <table className="admin-audit-table">
+                  <thead>
+                    <tr>
+                      <SortableHeader label="FIRST NAME" sortKey="first_name" sortConfig={sortConfig} onSort={handleSort} />
+                      <SortableHeader label="MIDDLE NAME" sortKey="middle_name" sortConfig={sortConfig} onSort={handleSort} />
+                      <SortableHeader label="LAST NAME" sortKey="last_name" sortConfig={sortConfig} onSort={handleSort} />
+                      <SortableHeader label="ID" sortKey="id" sortConfig={sortConfig} onSort={handleSort} />
+                      <SortableHeader label="COURSE" sortKey="course" sortConfig={sortConfig} onSort={handleSort} />
+                      <SortableHeader label="YEAR LEVEL" sortKey="year_level" sortConfig={sortConfig} onSort={handleSort} />
+                      <SortableHeader label="VOTE STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {paginatedRows.map((u) => (
+                      <tr key={u.id}>
+                        <td>{u.user?.first_name || '—'}</td>
+                        <td>{u.middle_name || '—'}</td>
+                        <td>{u.user?.last_name || '—'}</td>
+                        <td>
+                          <span className="admin-audit-id-text font-mono-tabular">
+                            {u.student_id || u.user?.username || '—'}
+                          </span>
+                        </td>
+                        <td>
+                          {u.course?.name || u.course?.code ? (
+                            <span>{u.course?.name || u.course?.code}</span>
+                          ) : (
+                            <span className="admin-audit-muted">Not specified</span>
+                          )}
+                        </td>
+                        <td>
+                          {formatYearLevelNumeric(u.year_level) ? (
+                            <span className="font-mono-tabular">{formatYearLevelNumeric(u.year_level)}</span>
+                          ) : (
+                            <span className="admin-audit-muted">N/A</span>
+                          )}
+                        </td>
+                        <td className="admin-audit-cell-center">
+                          {u.has_voted ? (
+                            <span className="admin-audit-status admin-audit-status--success">
+                              <Icon name="checkCircle" size={14} />
+                              Voted
+                            </span>
+                          ) : (
+                            <span className="admin-audit-status admin-audit-status--warning">
+                              <Icon name="clock" size={14} />
+                              Not Voted
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="admin-audit-pagination">
+                <div className="admin-audit-pagination-info">
+                  <span className="font-mono-tabular">
+                    Page {safeCurrentPage} of {totalPages}
+                  </span>
+                  <span className="admin-audit-pagination-range font-mono-tabular">
+                    ({totalCount === 0 ? 0 : startIndexDisplay}-{endIndexDisplay} of {totalCount})
+                  </span>
+                </div>
+
+                <div className="admin-audit-pagination-controls">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={prevPage}
+                    disabled={safeCurrentPage <= 1}
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={nextPage}
+                    disabled={safeCurrentPage >= totalPages}
+                  >
+                    Next
+                  </button>
+
+                  <div className="admin-audit-page-size">
+                    <label htmlFor="voting-status-page-size" className="admin-audit-page-size-label">
+                      View
+                    </label>
+                    <select
+                      id="voting-status-page-size"
+                      className="form-select form-select-sm font-mono-tabular"
+                      value={String(pageSize)}
+                      onChange={(e) => {
+                        setPageSize(Number(e.target.value));
+                      }}
+                    >
+                      <option value="20">20</option>
+                      <option value="50">50</option>
+                      <option value="100">100</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="admin-audit-empty">
+              <div className="admin-audit-empty-icon" aria-hidden="true">
+                <Icon name="users" size={28} />
+              </div>
+              <h2 className="admin-audit-empty-title">
+                No students match the current filters
+              </h2>
+              <p className="admin-audit-empty-text">
+                Try adjusting voting status, the search box, or Advanced Filters (course / year filters).
+              </p>
+            </div>
+          )
         ) : (
-          <div className="admin-card-container admin-empty-state">
-            <h5 className="admin-empty-state-title">
-              No students match the current filters
-            </h5>
-            <p className="admin-empty-state-message">
-              Try adjusting voting status, the search box, or Advanced Search (course / year filters).
+          <div className="admin-audit-empty">
+            <div className="admin-audit-empty-icon" aria-hidden="true">
+              <Icon name="vote" size={28} />
+            </div>
+            <h2 className="admin-audit-empty-title">
+              Select an election to view voting status
+            </h2>
+            <p className="admin-audit-empty-text">
+              Choose an election from the dropdown above to see who has voted and who has not.
             </p>
           </div>
-        )
-      ) : (
-        <div className="admin-card-container admin-empty-state">
-          <h5 className="admin-empty-state-title">
-            Select an election to view voting status
-          </h5>
-          <p className="admin-empty-state-message">
-            Choose an election from the dropdown above to see who has voted and who has not.
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </Container>
   );
 };

@@ -4,8 +4,9 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, Modal, Button, SortableHeader, Icon } from '../../../components/common';
+import { LoadingSpinner, Modal, Button, SortableHeader, Icon, PageHeader } from '../../../components/common';
 import { authService, adaptUserProfileList, adaptUserProfileListItem } from '../../../services';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTableSort } from '../../../hooks/useTableSort';
@@ -13,7 +14,7 @@ import { useDebounce } from '../../../hooks/useDebounce';
 import { getInitials, parseYearLevelNumber, formatYearLevelNumeric } from '../../../utils/helpers';
 import { formatDate } from '../../../utils/formatters';
 import { RosterSyncModal } from '../components/RosterSyncModal';
-import '../admin.css';
+import '../admin-users.css';
 
 const csvEscape = (val) => {
   const s = String(val ?? '');
@@ -606,280 +607,324 @@ const UserManagementPage = () => {
   const studentCount = users.filter((u) => !u.user?.is_staff && !u.user?.is_superuser).length;
   const verifiedCount = users.filter((u) => u.is_verified || u.user?.is_active).length;
 
+  const modalContainer = typeof document !== 'undefined' ? document.body : undefined;
+
   return (
     <Container>
-      {/* Header */}
-      <div className="admin-header">
-        <h1>
-          <Icon name="users" size={28} className="admin-icon-primary" />
-          User Management
-        </h1>
-        <p>Manage student accounts, staff privileges, and user roster verification.</p>
-      </div>
+      <div className="admin-users-page admin-user-management-page">
+        <PageHeader
+          title="User Management"
+          subtitle="Manage student accounts, staff privileges, and user roster verification."
+          icon={<Icon name="users" size={24} />}
+          actions={
+            <div className="admin-users-header-actions">
+              <Link to="/admin" className="btn btn-secondary btn-sm">
+                Back to Dashboard
+              </Link>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-outline-primary btn-sm"
+                  onClick={() => setShowSyncModal(true)}
+                  title="Upload and synchronize active student roster (.xlsx or .csv)"
+                >
+                  <Icon name="upload" size={15} />
+                  <span>Sync Roster</span>
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setShowAddModal(true)}
+                >
+                  <Icon name="plus" size={15} />
+                  <span>Add User</span>
+                </button>
+              )}
+            </div>
+          }
+        />
 
-      {/* 5 Top Stat Cards matching user mockup */}
-      <div className="admin-users-stats-grid">
-        <div
-          className={`admin-users-stat-card ${filter === 'all' ? 'active' : ''}`}
-          onClick={() => setFilter('all')}
-        >
-          <div className="admin-users-stat-icon total">
-            <Icon name="users" size={20} />
-          </div>
-          <div className="admin-users-stat-value">{users.length}</div>
-          <div className="admin-users-stat-label">Total Users</div>
+        {/* 5 Interactive Tonal Summary Stat Cards */}
+        <div className="admin-users-stats-grid" role="group" aria-label="Filter users by role or verification">
+          <button
+            type="button"
+            className={`admin-users-stat-card ${filter === 'all' ? 'is-active' : ''}`}
+            aria-pressed={filter === 'all'}
+            onClick={() => setFilter('all')}
+          >
+            <div className="admin-users-stat-icon admin-users-stat-icon--total" aria-hidden="true">
+              <Icon name="users" size={20} />
+            </div>
+            <div className="admin-users-stat-value font-mono-tabular">{users.length}</div>
+            <div className="admin-users-stat-label">Total Users</div>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-users-stat-card ${filter === 'admin' ? 'is-active' : ''}`}
+            aria-pressed={filter === 'admin'}
+            onClick={() => setFilter('admin')}
+          >
+            <div className="admin-users-stat-icon admin-users-stat-icon--admin" aria-hidden="true">
+              <Icon name="shield" size={20} />
+            </div>
+            <div className="admin-users-stat-value font-mono-tabular">{adminCount}</div>
+            <div className="admin-users-stat-label">Administrators</div>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-users-stat-card ${filter === 'staff' ? 'is-active' : ''}`}
+            aria-pressed={filter === 'staff'}
+            onClick={() => setFilter('staff')}
+          >
+            <div className="admin-users-stat-icon admin-users-stat-icon--staff" aria-hidden="true">
+              <Icon name="users" size={20} />
+            </div>
+            <div className="admin-users-stat-value font-mono-tabular">{staffCount}</div>
+            <div className="admin-users-stat-label">Staff</div>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-users-stat-card ${filter === 'student' ? 'is-active' : ''}`}
+            aria-pressed={filter === 'student'}
+            onClick={() => setFilter('student')}
+          >
+            <div className="admin-users-stat-icon admin-users-stat-icon--student" aria-hidden="true">
+              <Icon name="users" size={20} />
+            </div>
+            <div className="admin-users-stat-value font-mono-tabular">{studentCount}</div>
+            <div className="admin-users-stat-label">Students</div>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-users-stat-card ${filter === 'verified' ? 'is-active' : ''}`}
+            aria-pressed={filter === 'verified'}
+            onClick={() => setFilter('verified')}
+          >
+            <div className="admin-users-stat-icon admin-users-stat-icon--verified" aria-hidden="true">
+              <Icon name="checkCircle" size={20} />
+            </div>
+            <div className="admin-users-stat-value font-mono-tabular">{verifiedCount}</div>
+            <div className="admin-users-stat-label">Verified</div>
+          </button>
         </div>
 
-        <div
-          className={`admin-users-stat-card ${filter === 'admin' ? 'active' : ''}`}
-          onClick={() => setFilter('admin')}
-        >
-          <div className="admin-users-stat-icon admin">
-            <Icon name="shield" size={20} />
-          </div>
-          <div className="admin-users-stat-value">{adminCount}</div>
-          <div className="admin-users-stat-label">Administrators</div>
-        </div>
+        {/* Filter & Action Toolbar */}
+        <div className="admin-users-toolbar" ref={dropdownRef}>
+          <div className="admin-users-toolbar-left">
+            {/* Search Input Pill */}
+            <div className="admin-users-search">
+              <Icon name="search" size={16} className="admin-users-search-icon" aria-hidden="true" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by name, ID, or email..."
+                aria-label="Search users by name, ID, or email"
+                className="admin-users-search-input"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="admin-users-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  ×
+                </button>
+              )}
+            </div>
 
-        <div
-          className={`admin-users-stat-card ${filter === 'staff' ? 'active' : ''}`}
-          onClick={() => setFilter('staff')}
-        >
-          <div className="admin-users-stat-icon staff">
-            <Icon name="users" size={20} />
-          </div>
-          <div className="admin-users-stat-value">{staffCount}</div>
-          <div className="admin-users-stat-label">Staff</div>
-        </div>
-
-        <div
-          className={`admin-users-stat-card ${filter === 'student' ? 'active' : ''}`}
-          onClick={() => setFilter('student')}
-        >
-          <div className="admin-users-stat-icon student">
-            <Icon name="users" size={20} />
-          </div>
-          <div className="admin-users-stat-value">{studentCount}</div>
-          <div className="admin-users-stat-label">Students</div>
-        </div>
-
-        <div
-          className={`admin-users-stat-card ${filter === 'verified' ? 'active' : ''}`}
-          onClick={() => setFilter('verified')}
-        >
-          <div className="admin-users-stat-icon verified">
-            <Icon name="checkCircle" size={20} />
-          </div>
-          <div className="admin-users-stat-value">{verifiedCount}</div>
-          <div className="admin-users-stat-label">Verified</div>
-        </div>
-      </div>
-
-      {/* Filter & Action Toolbar */}
-      <div className="admin-users-toolbar-card" ref={dropdownRef}>
-        <div className="admin-users-toolbar-left">
-          {/* Search Input Pill */}
-          <div className="admin-users-search-pill">
-            <Icon name="search" size={16} className="admin-users-search-icon" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, ID, or email..."
-              className="admin-users-search-input"
-            />
-            {searchQuery && (
+            {/* Course Dropdown Pill */}
+            <div className="admin-users-dropdown-wrap">
               <button
                 type="button"
-                className="admin-users-search-clear"
-                onClick={() => setSearchQuery('')}
+                className={`admin-users-dropdown-btn ${advancedCourseCodes.length > 0 ? 'is-active' : ''}`}
+                onClick={() => toggleDropdown('course')}
+                aria-expanded={activeDropdown === 'course'}
+                aria-haspopup="true"
               >
-                ×
+                <span className="admin-users-dropdown-title">
+                  <span>Course</span>
+                  <Icon name="chevronDown" size={12} />
+                </span>
+                <span className="admin-users-dropdown-sub">
+                  {advancedCourseCodes.length > 0
+                    ? `Selected: ${advancedCourseCodes.join(', ')}`
+                    : 'All Courses'}
+                </span>
               </button>
-            )}
-          </div>
+              {activeDropdown === 'course' && (
+                <div className="admin-users-popover" role="group" aria-label="Filter by course">
+                  <input
+                    type="search"
+                    className="form-control form-control-sm"
+                    placeholder="Filter courses..."
+                    aria-label="Filter courses"
+                    value={courseListSearch}
+                    onChange={(e) => setCourseListSearch(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                  {filteredCourseCatalog.map((c) => (
+                    <label key={c.code} className="admin-users-popover-item">
+                      <input
+                        type="checkbox"
+                        checked={advancedCourseCodes.includes(c.code)}
+                        onChange={() => toggleAdvancedCourse(c.code)}
+                      />
+                      <span>{c.code} - {c.name || ''}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          {/* Course Dropdown Pill */}
-          <div className="admin-filter-dropdown-wrapper">
+            {/* Year Level Dropdown Pill */}
+            <div className="admin-users-dropdown-wrap">
+              <button
+                type="button"
+                className={`admin-users-dropdown-btn ${advancedYearLevels.length > 0 ? 'is-active' : ''}`}
+                onClick={() => toggleDropdown('year')}
+                aria-expanded={activeDropdown === 'year'}
+                aria-haspopup="true"
+              >
+                <span className="admin-users-dropdown-title">
+                  <span>Year Level</span>
+                  <Icon name="chevronDown" size={12} />
+                </span>
+                <span className="admin-users-dropdown-sub">
+                  {advancedYearLevels.length > 0
+                    ? `Selected: ${advancedYearLevels.join(', ')}`
+                    : 'All Years'}
+                </span>
+              </button>
+              {activeDropdown === 'year' && (
+                <div className="admin-users-popover" role="group" aria-label="Filter by year level">
+                  {uniqueYearLevels.map((yl) => (
+                    <label key={yl} className="admin-users-popover-item">
+                      <input
+                        type="checkbox"
+                        checked={advancedYearLevels.includes(yl)}
+                        onChange={() => toggleAdvancedYear(yl)}
+                      />
+                      <span>Year {yl}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Role Dropdown Pill */}
+            <div className="admin-users-dropdown-wrap">
+              <button
+                type="button"
+                className={`admin-users-dropdown-btn ${advancedRoles.length > 0 ? 'is-active' : ''}`}
+                onClick={() => toggleDropdown('role')}
+                aria-expanded={activeDropdown === 'role'}
+                aria-haspopup="true"
+              >
+                <span className="admin-users-dropdown-title">
+                  <span>Role</span>
+                  <Icon name="chevronDown" size={12} />
+                </span>
+                <span className="admin-users-dropdown-sub">
+                  {advancedRoles.length > 0
+                    ? `Selected: ${advancedRoles.map((r) => r === 'admin' ? 'Admin' : r === 'staff' ? 'Staff' : 'Student').join(', ')}`
+                    : 'All Roles'}
+                </span>
+              </button>
+              {activeDropdown === 'role' && (
+                <div className="admin-users-popover" role="group" aria-label="Filter by role">
+                  {[
+                    { key: 'student', label: 'Student' },
+                    { key: 'staff', label: 'Staff' },
+                    { key: 'admin', label: 'Admin' },
+                  ].map(({ key, label }) => (
+                    <label key={key} className="admin-users-popover-item">
+                      <input
+                        type="checkbox"
+                        checked={advancedRoles.includes(key)}
+                        onChange={() => toggleAdvancedRole(key)}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Advanced Filters Button */}
             <button
               type="button"
-              className={`admin-filter-dropdown-btn ${advancedCourseCodes.length > 0 ? 'active' : ''}`}
-              onClick={() => toggleDropdown('course')}
+              className={`admin-users-advanced-btn ${showSearchFilters ? 'is-active' : ''}`}
+              onClick={() => setShowSearchFilters((prev) => !prev)}
+              aria-expanded={showSearchFilters}
             >
-              <div className="admin-filter-dropdown-title">
-                <span>Course</span>
-                <Icon name="chevronDown" size={12} />
-              </div>
-              <div className="admin-filter-dropdown-sub">
-                {advancedCourseCodes.length > 0
-                  ? `Selected: ${advancedCourseCodes.join(', ')}`
-                  : 'All Courses'}
-              </div>
+              <Icon name="sliders" size={15} />
+              <span>Advanced Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="admin-users-filter-count font-mono-tabular">{activeFilterCount}</span>
+              )}
             </button>
-            {activeDropdown === 'course' && (
-              <div className="admin-dropdown-popover">
-                <input
-                  type="search"
-                  className="form-control form-control-sm mb-2"
-                  placeholder="Filter courses..."
-                  value={courseListSearch}
-                  onChange={(e) => setCourseListSearch(e.target.value)}
-                  onClick={(e) => e.stopPropagation()}
-                />
-                {filteredCourseCatalog.map((c) => (
-                  <label key={c.code} className="d-flex align-items-center gap-2 small cursor-pointer py-1">
-                    <input
-                      type="checkbox"
-                      checked={advancedCourseCodes.includes(c.code)}
-                      onChange={() => toggleAdvancedCourse(c.code)}
-                    />
-                    <span>{c.code} - {c.name || ''}</span>
-                  </label>
-                ))}
-              </div>
-            )}
           </div>
 
-          {/* Year Level Dropdown Pill */}
-          <div className="admin-filter-dropdown-wrapper">
+          <div className="admin-users-toolbar-right">
             <button
               type="button"
-              className={`admin-filter-dropdown-btn ${advancedYearLevels.length > 0 ? 'active' : ''}`}
-              onClick={() => toggleDropdown('year')}
+              className="btn btn-secondary btn-sm"
+              onClick={handleExportCsv}
+              disabled={!filteredUsers.length}
             >
-              <div className="admin-filter-dropdown-title">
-                <span>Year Level</span>
-                <Icon name="chevronDown" size={12} />
-              </div>
-              <div className="admin-filter-dropdown-sub">
-                {advancedYearLevels.length > 0
-                  ? `Selected: ${advancedYearLevels.join(', ')}`
-                  : 'All Years'}
-              </div>
+              <Icon name="download" size={15} />
+              <span>Export CSV</span>
             </button>
-            {activeDropdown === 'year' && (
-              <div className="admin-dropdown-popover">
-                {uniqueYearLevels.map((yl) => (
-                  <label key={yl} className="d-flex align-items-center gap-2 small cursor-pointer py-1">
-                    <input
-                      type="checkbox"
-                      checked={advancedYearLevels.includes(yl)}
-                      onChange={() => toggleAdvancedYear(yl)}
-                    />
-                    <span>Year {yl}</span>
-                  </label>
-                ))}
-              </div>
-            )}
           </div>
-
-          {/* Role Dropdown Pill */}
-          <div className="admin-filter-dropdown-wrapper">
-            <button
-              type="button"
-              className={`admin-filter-dropdown-btn ${advancedRoles.length > 0 ? 'active' : ''}`}
-              onClick={() => toggleDropdown('role')}
-            >
-              <div className="admin-filter-dropdown-title">
-                <span>Role</span>
-                <Icon name="chevronDown" size={12} />
-              </div>
-              <div className="admin-filter-dropdown-sub">
-                {advancedRoles.length > 0
-                  ? `Selected: ${advancedRoles.map((r) => r === 'admin' ? 'Admin' : r === 'staff' ? 'Staff' : 'Student').join(', ')}`
-                  : 'All Roles'}
-              </div>
-            </button>
-            {activeDropdown === 'role' && (
-              <div className="admin-dropdown-popover">
-                {[
-                  { key: 'student', label: 'Student' },
-                  { key: 'staff', label: 'Staff' },
-                  { key: 'admin', label: 'Admin' },
-                ].map(({ key, label }) => (
-                  <label key={key} className="d-flex align-items-center gap-2 small cursor-pointer py-1">
-                    <input
-                      type="checkbox"
-                      checked={advancedRoles.includes(key)}
-                      onChange={() => toggleAdvancedRole(key)}
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Advanced Filters Button */}
-          <button
-            type="button"
-            className={`admin-advanced-toggle-btn ${showSearchFilters ? 'active' : ''}`}
-            onClick={() => setShowSearchFilters((prev) => !prev)}
-          >
-            <Icon name="sliders" size={15} />
-            <span>Advanced Filters</span>
-            {activeFilterCount > 0 && (
-              <span className="admin-filter-badge">{activeFilterCount}</span>
-            )}
-          </button>
         </div>
 
-        <div className="admin-users-toolbar-right">
-          {isAdmin && (
-            <button
-              type="button"
-              className="admin-btn-sync-roster"
-              onClick={() => setShowSyncModal(true)}
-              title="Upload and synchronize active student roster (.xlsx or .csv)"
-            >
-              <Icon name="upload" size={16} />
-              <span>Sync Roster</span>
-            </button>
-          )}
+        {/* Bulk Selection Action Bar */}
+        {selectedUserIds.length > 0 && (
+          <div className="admin-users-bulk-bar" role="region" aria-label="Bulk user actions">
+            <div className="admin-users-bulk-summary">
+              <Icon name="checkCircle" size={16} />
+              <span>
+                <span className="font-mono-tabular">{selectedUserIds.length}</span>{' '}
+                {selectedUserIds.length === 1 ? 'user' : 'users'} selected
+              </span>
+            </div>
+            <div className="admin-users-bulk-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setSelectedUserIds([])}
+              >
+                Clear Selection
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-destructive-soft btn-sm"
+                  onClick={() => setShowBulkDeleteModal(true)}
+                >
+                  <Icon name="archive" size={15} />
+                  <span>Archive Selected</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
-          {isAdmin && (
-            <button
-              type="button"
-              className="admin-btn-add-user"
-              onClick={() => setShowAddModal(true)}
-            >
-              <Icon name="plus" size={16} />
-              <span>Add User</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="admin-btn-export-csv"
-            onClick={handleExportCsv}
-            disabled={!filteredUsers.length}
-          >
-            <Icon name="download" size={16} />
-            <span>Export CSV</span>
-          </button>
-
-          {isAdmin && (
-            <button
-              type="button"
-              className={`admin-btn-archive-selected ${selectedUserIds.length > 0 ? 'active' : ''}`}
-              disabled={selectedUserIds.length === 0}
-              onClick={() => setShowBulkDeleteModal(true)}
-            >
-              <Icon name="archive" size={16} />
-              <span>Archive Selected</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Advanced search panel drawer */}
-      {showSearchFilters && (
-        <div className="admin-search-container mb-3">
-          <div className="admin-advanced-search-panel">
-            <div className="admin-advanced-search-row">
-              <span className="admin-advanced-search-label">Search in (text box):</span>
-              <div className="admin-advanced-search-chips">
-                <label className="admin-filter-chip">
+        {/* Advanced search panel drawer */}
+        {showSearchFilters && (
+          <div className="admin-users-advanced-panel">
+            <div className="admin-users-advanced-row">
+              <span className="admin-users-advanced-label">Search in:</span>
+              <div className="admin-users-chips">
+                <label className={`admin-users-chip ${searchFields.name ? 'is-active' : ''}`}>
                   <input
                     type="checkbox"
                     checked={searchFields.name}
@@ -887,7 +932,7 @@ const UserManagementPage = () => {
                   />
                   <span>Name</span>
                 </label>
-                <label className="admin-filter-chip">
+                <label className={`admin-users-chip ${searchFields.email ? 'is-active' : ''}`}>
                   <input
                     type="checkbox"
                     checked={searchFields.email}
@@ -895,7 +940,7 @@ const UserManagementPage = () => {
                   />
                   <span>Email</span>
                 </label>
-                <label className="admin-filter-chip">
+                <label className={`admin-users-chip ${searchFields.username ? 'is-active' : ''}`}>
                   <input
                     type="checkbox"
                     checked={searchFields.username}
@@ -903,7 +948,7 @@ const UserManagementPage = () => {
                   />
                   <span>Username</span>
                 </label>
-                <label className="admin-filter-chip">
+                <label className={`admin-users-chip ${searchFields.studentId ? 'is-active' : ''}`}>
                   <input
                     type="checkbox"
                     checked={searchFields.studentId}
@@ -917,10 +962,10 @@ const UserManagementPage = () => {
             {(advancedCourseCodes.length > 0 ||
               advancedYearLevels.length > 0 ||
               advancedRoles.length > 0) && (
-              <div className="admin-advanced-search-actions mt-2">
+              <div className="admin-users-advanced-actions">
                 <button
                   type="button"
-                  className="admin-btn secondary admin-btn-small"
+                  className="btn btn-secondary btn-sm"
                   onClick={() => {
                     setAdvancedCourseCodes([]);
                     setAdvancedYearLevels([]);
@@ -932,672 +977,756 @@ const UserManagementPage = () => {
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Modern Users Table */}
-      {filteredUsers.length > 0 ? (
-        <div className="admin-users-table-container">
-          <div className="table-responsive">
-            <table className="admin-users-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '40px' }}>
-                    <input
-                      type="checkbox"
-                      checked={isAllSelected}
-                      onChange={toggleSelectAll}
-                    />
-                  </th>
-                  <SortableHeader label="NAME" sortKey="first_name" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="ID" sortKey="id" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="COURSE" sortKey="course" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="YEAR LEVEL" sortKey="year_level" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="SECTION" sortKey="section" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="ROLE" sortKey="role" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                  <SortableHeader label="VERIFIED" sortKey="verified" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                  <SortableHeader label="JOINED/CREATED" sortKey="joined" sortConfig={sortConfig} onSort={handleSort} />
-                  <th className="text-right">ACTIONS</th>
+        {/* Tonal Users Table */}
+        {filteredUsers.length > 0 ? (
+          <div className="admin-users-table-card">
+            <div className="admin-users-table-scroll">
+              <table className="admin-users-table">
+                <thead>
+                  <tr>
+                    <th className="admin-users-col-select">
+                      <input
+                        type="checkbox"
+                        className="admin-users-checkbox"
+                        checked={isAllSelected}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all users on page"
+                      />
+                    </th>
+                    <SortableHeader label="NAME" sortKey="first_name" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="ID" sortKey="id" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="COURSE" sortKey="course" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="YEAR LEVEL" sortKey="year_level" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="SECTION" sortKey="section" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="ROLE" sortKey="role" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                    <SortableHeader label="VERIFIED" sortKey="verified" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                    <SortableHeader label="JOINED/CREATED" sortKey="joined" sortConfig={sortConfig} onSort={handleSort} />
+                    <th className="admin-users-col-actions">ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedUsers.map((user) => {
+                    const isSelected = selectedUserIds.includes(user.id);
+                    const fullName = (user.full_name || `${user.user?.first_name || user.first_name || ''} ${user.user?.last_name || user.last_name || ''}`).trim() || user.username || user.user?.username || '-';
+                    const rawInitials = getInitials(fullName !== '-' ? fullName : '');
+                    const cleanInitials = (rawInitials || 'U').replace(/\./g, '').toUpperCase();
+                    const isActive = Boolean(user.is_active || user.user?.is_active);
 
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedUsers.map((user) => {
-                  const isSelected = selectedUserIds.includes(user.id);
-                  const fullName = (user.full_name || `${user.user?.first_name || user.first_name || ''} ${user.user?.last_name || user.last_name || ''}`).trim() || user.username || user.user?.username || '-';
-                  const rawInitials = getInitials(fullName !== '-' ? fullName : '');
-                  const cleanInitials = (rawInitials || 'U').replace(/\./g, '').toUpperCase();
-
-                  return (
-                    <tr key={user.id} className={isSelected ? 'selected' : ''}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelectUser(user.id)}
-                        />
-                      </td>
-                      <td>
-                        <div className="admin-user-cell">
-                          <div className="admin-user-avatar-table">
-                            {cleanInitials}
+                    return (
+                      <tr key={user.id} className={isSelected ? 'is-selected' : ''}>
+                        <td className="admin-users-col-select">
+                          <input
+                            type="checkbox"
+                            className="admin-users-checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectUser(user.id)}
+                            aria-label={`Select ${fullName}`}
+                          />
+                        </td>
+                        <td>
+                          <div className="admin-users-identity">
+                            <div className="admin-users-avatar" aria-hidden="true">
+                              {cleanInitials}
+                            </div>
+                            <div className="admin-users-name">
+                              {fullName}
+                            </div>
                           </div>
-                          <div className="admin-user-name">
-                            {fullName}
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="admin-user-id">{user.student_id || user.studentId || user.user?.username || user.username || '-'}</div>
-                      </td>
-                      <td>
-                        {user.course?.code || user.course_code || user.course?.name || user.course_name || (
-                          <span className="admin-user-not-specified text-muted">Not specified</span>
-                        )}
-                      </td>
-                      <td>
-                        {formatYearLevelNumeric(user.year_level) ||
-                          (String(user.year_level || '').trim() ? user.year_level : '-')}
-                      </td>
-                      <td>
-                        {user.section != null && String(user.section).trim() !== ''
-                          ? user.section
-                          : '-'}
-                      </td>
-                      
-                      {/* Role Pill */}
-                      <td>
-                        {user.user?.is_superuser || user.is_superuser ? (
-                          <span className="admin-role-badge admin-role-badge-admin">
-                            <Icon name="user" size={13} />
-                            Administrator
+                        </td>
+                        <td>
+                          <span className="admin-users-id font-mono-tabular">
+                            {user.student_id || user.studentId || user.user?.username || user.username || '-'}
                           </span>
-                        ) : user.user?.is_staff || user.is_staff ? (
-                          <span className="admin-role-badge admin-role-badge-staff">
-                            <Icon name="user" size={13} />
-                            Staff
-                          </span>
-                        ) : (
-                          <span className="admin-role-badge admin-role-badge-student">
-                            <Icon name="user" size={13} />
-                            Student
-                          </span>
-                        )}
-                      </td>
-                      
-                      {/* Status Pill (Clickable) */}
-                      <td className="text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(user)}
-                          className={`admin-status-badge-table ${
-                            user.is_active || user.user?.is_active ? 'admin-status-badge-active-table' : 'admin-status-badge-inactive-table'
-                          }`}
-                          title={user.is_active || user.user?.is_active ? "Click to set Inactive" : "Click to set Active"}
-                        >
-                          <Icon name={user.is_active || user.user?.is_active ? "checkCircle" : "clock"} size={13} />
-                          {user.is_active || user.user?.is_active ? 'Active' : 'Inactive'}
-                        </button>
-                      </td>
+                        </td>
+                        <td>
+                          {user.course?.code || user.course_code || user.course?.name || user.course_name || (
+                            <span className="admin-users-muted">Not specified</span>
+                          )}
+                        </td>
+                        <td className="font-mono-tabular">
+                          {formatYearLevelNumeric(user.year_level) ||
+                            (String(user.year_level || '').trim() ? user.year_level : '-')}
+                        </td>
+                        <td>
+                          {user.section != null && String(user.section).trim() !== ''
+                            ? user.section
+                            : '-'}
+                        </td>
 
-                      {/* Verified Pill (Clickable) */}
-                      <td className="text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleVerified(user)}
-                          className={`admin-status-badge-table ${
-                            user.is_verified ? 'admin-status-badge-active-table' : 'admin-status-badge-inactive-table'
-                          }`}
-                          title={user.is_verified ? "Click to revoke verification" : "Click to mark as Verified"}
-                        >
-                          <Icon name={user.is_verified ? "checkCircle" : "xCircle"} size={13} />
-                          {user.is_verified ? 'Verified' : 'Unverified'}
-                        </button>
-                      </td>
-                      
-                      {/* Joined/Created */}
-                      <td className="admin-user-joined">
+                        {/* Role Pill */}
+                        <td>
+                          {user.user?.is_superuser || user.is_superuser ? (
+                            <span className="admin-users-badge admin-users-badge--admin">
+                              <Icon name="shield" size={13} />
+                              Administrator
+                            </span>
+                          ) : user.user?.is_staff || user.is_staff ? (
+                            <span className="admin-users-badge admin-users-badge--staff">
+                              <Icon name="user" size={13} />
+                              Staff
+                            </span>
+                          ) : (
+                            <span className="admin-users-badge admin-users-badge--student">
+                              <Icon name="user" size={13} />
+                              Student
+                            </span>
+                          )}
+                        </td>
 
-                        {formatDate(user.user?.date_joined || user.created_at, 'date')}
-                      </td>
-                      
-                      {/* Actions: 3 Outline Buttons */}
-                      <td>
-                        <div className="d-flex align-items-center justify-content-end">
+                        {/* Status Pill (Clickable) */}
+                        <td className="admin-users-cell-center">
                           <button
                             type="button"
-                            onClick={() => openEditUser(user)}
-                            className="admin-action-btn-outline edit"
-                            title="Edit User"
+                            onClick={() => handleToggleActive(user)}
+                            className={`admin-users-badge admin-users-status-btn ${
+                              isActive ? 'admin-users-badge--success' : 'admin-users-badge--neutral'
+                            }`}
+                            title={isActive ? 'Click to set Inactive' : 'Click to set Active'}
                           >
-                            <Icon name="edit" size={15} />
+                            <Icon name={isActive ? 'checkCircle' : 'clock'} size={13} />
+                            {isActive ? 'Active' : 'Inactive'}
                           </button>
-                          
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => handleResetPassword(user)}
-                              className="admin-action-btn-outline lock"
-                              title="Reset Password"
-                            >
-                              <Icon name="lock" size={15} />
-                            </button>
-                          )}
+                        </td>
 
-                          {isAdmin && (
+                        {/* Verified Pill (Clickable) */}
+                        <td className="admin-users-cell-center">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleVerified(user)}
+                            className={`admin-users-badge admin-users-status-btn ${
+                              user.is_verified ? 'admin-users-badge--success' : 'admin-users-badge--warning'
+                            }`}
+                            title={user.is_verified ? 'Click to revoke verification' : 'Click to mark as Verified'}
+                          >
+                            <Icon name={user.is_verified ? 'checkCircle' : 'xCircle'} size={13} />
+                            {user.is_verified ? 'Verified' : 'Unverified'}
+                          </button>
+                        </td>
+
+                        {/* Joined/Created */}
+                        <td className="admin-users-timestamp font-mono-tabular">
+                          {formatDate(user.user?.date_joined || user.created_at, 'date')}
+                        </td>
+
+                        {/* Row Actions */}
+                        <td className="admin-users-col-actions">
+                          <div className="admin-users-row-actions">
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedUser(user);
-                                setShowDeleteModal(true);
-                              }}
-                              className="admin-action-btn-outline delete"
-                              title="Archive/Delete User"
+                              onClick={() => openEditUser(user)}
+                              className="btn btn-secondary btn-sm admin-users-icon-btn"
+                              title="Edit User"
+                              aria-label={`Edit ${fullName}`}
                             >
-                              <Icon name="trash" size={15} />
+                              <Icon name="edit" size={15} />
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => handleResetPassword(user)}
+                                className="btn btn-outline-primary btn-sm admin-users-icon-btn"
+                                title="Reset Password"
+                                aria-label={`Reset password for ${fullName}`}
+                              >
+                                <Icon name="lock" size={15} />
+                              </button>
+                            )}
+
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedUser(user);
+                                  setShowDeleteModal(true);
+                                }}
+                                className="btn btn-destructive-soft btn-sm admin-users-icon-btn"
+                                title="Archive/Delete User"
+                                aria-label={`Archive or deactivate ${fullName}`}
+                              >
+                                <Icon name="trash" size={15} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Footer & Pagination */}
+            <div className="admin-users-pagination">
+              <div className="admin-users-page-size">
+                <label htmlFor="users-page-size" className="admin-users-page-size-label">
+                  Show
+                </label>
+                <select
+                  id="users-page-size"
+                  className="form-select form-select-sm font-mono-tabular"
+                  value={String(pageSize)}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+                <span className="admin-users-page-size-label">entries</span>
+              </div>
+
+              <div className="admin-users-pagination-controls">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safeCurrentPage <= 1}
+                >
+                  Previous
+                </button>
+
+                {paginationPages.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`btn btn-sm font-mono-tabular ${p === safeCurrentPage ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => setCurrentPage(p)}
+                    aria-current={p === safeCurrentPage ? 'page' : undefined}
+                  >
+                    {p}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safeCurrentPage >= totalPages}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           </div>
+        ) : (
+          <div className="admin-users-empty">
+            <div className="admin-users-empty-icon" aria-hidden="true">
+              <Icon name="users" size={28} />
+            </div>
+            <h2 className="admin-users-empty-title">No Users Found</h2>
+            <p className="admin-users-empty-text">
+              {filter !== 'all' ? `No ${filter} users found.` : 'No users registered yet.'}
+            </p>
+          </div>
+        )}
 
-          {/* Footer & Pagination */}
-          <div className="admin-users-table-footer">
-            <div className="admin-users-page-size">
-              <span>Show</span>
-              <select
-                className="admin-users-page-select"
-                value={String(pageSize)}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
+        {/* Add User Modal */}
+        {showAddModal && (
+          <Modal
+            show={showAddModal}
+            onClose={() => setShowAddModal(false)}
+            title="Add New User"
+            className="admin-users-modal"
+            container={modalContainer}
+          >
+            <form onSubmit={handleAddUserSubmit} className="admin-users-form">
+              <div className="row g-2">
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="add-user-username">
+                    Username / Student ID *
+                  </label>
+                  <input
+                    id="add-user-username"
+                    required
+                    className="form-control form-control-sm"
+                    value={addForm.username}
+                    onChange={(e) => setAddForm((f) => ({ ...f, username: e.target.value, student_id: e.target.value }))}
+                    placeholder="e.g. 2025-12345"
+                  />
+                </div>
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="add-user-email">
+                    Email *
+                  </label>
+                  <input
+                    id="add-user-email"
+                    required
+                    type="email"
+                    className="form-control form-control-sm"
+                    value={addForm.email}
+                    onChange={(e) => setAddForm((f) => ({ ...f, email: e.target.value }))}
+                    placeholder="user@ssct.edu.ph"
+                  />
+                </div>
+              </div>
+
+              <div className="row g-2">
+                <div className="col-md-4">
+                  <label className="admin-users-form-label" htmlFor="add-user-first-name">
+                    First Name *
+                  </label>
+                  <input
+                    id="add-user-first-name"
+                    required
+                    className="form-control form-control-sm"
+                    value={addForm.first_name}
+                    onChange={(e) => setAddForm((f) => ({ ...f, first_name: e.target.value }))}
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="admin-users-form-label" htmlFor="add-user-middle-name">
+                    Middle Name
+                  </label>
+                  <input
+                    id="add-user-middle-name"
+                    className="form-control form-control-sm"
+                    value={addForm.middle_name}
+                    onChange={(e) => setAddForm((f) => ({ ...f, middle_name: e.target.value }))}
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="admin-users-form-label" htmlFor="add-user-last-name">
+                    Last Name *
+                  </label>
+                  <input
+                    id="add-user-last-name"
+                    required
+                    className="form-control form-control-sm"
+                    value={addForm.last_name}
+                    onChange={(e) => setAddForm((f) => ({ ...f, last_name: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="row g-2">
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="add-user-department">
+                    Department
+                  </label>
+                  <select
+                    id="add-user-department"
+                    className="form-select form-select-sm"
+                    value={addForm.department_code}
+                    onChange={async (e) => {
+                      const code = e.target.value;
+                      setAddForm((f) => ({ ...f, department_code: code, course_code: '' }));
+                      if (code) {
+                        const cr = await authService.getCoursesByDepartment(code);
+                        setEditCourses(cr.data || []);
+                      }
+                    }}
+                  >
+                    <option value="">—</option>
+                    {editDepartments.map((d) => (
+                      <option key={d.code || d.id} value={d.code}>
+                        {d.name} ({d.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="add-user-course">
+                    Course
+                  </label>
+                  <select
+                    id="add-user-course"
+                    className="form-select form-select-sm"
+                    value={addForm.course_code}
+                    onChange={(e) => setAddForm((f) => ({ ...f, course_code: e.target.value }))}
+                  >
+                    <option value="">—</option>
+                    {editCourses.map((c) => (
+                      <option key={c.code || c.id} value={c.code}>
+                        {c.name} ({c.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="row g-2">
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="add-user-year">
+                    Year Level
+                  </label>
+                  <select
+                    id="add-user-year"
+                    className="form-select form-select-sm"
+                    value={addForm.year_level}
+                    onChange={(e) => setAddForm((f) => ({ ...f, year_level: e.target.value }))}
+                  >
+                    <option value="">—</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
+                </div>
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="add-user-section">
+                    Section
+                  </label>
+                  <input
+                    id="add-user-section"
+                    className="form-control form-control-sm"
+                    value={addForm.section}
+                    onChange={(e) => setAddForm((f) => ({ ...f, section: e.target.value }))}
+                    placeholder="e.g. A"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="admin-users-form-label" htmlFor="add-user-password">
+                  Temporary Password *
+                </label>
+                <input
+                  id="add-user-password"
+                  required
+                  type="password"
+                  className="form-control form-control-sm"
+                  value={addForm.password}
+                  onChange={(e) => setAddForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="At least 8 characters"
+                  minLength={8}
+                />
+              </div>
+
+              <div className="admin-users-modal-actions">
+                <Button variant="secondary" size="sm" onClick={() => setShowAddModal(false)}>
+                  Cancel
+                </Button>
+                <Button variant="primary" size="sm" type="submit" disabled={modalSubmitting}>
+                  {modalSubmitting ? 'Creating…' : 'Create User'}
+                </Button>
+              </div>
+            </form>
+          </Modal>
+        )}
+
+        {/* Edit Profile Modal */}
+        {showEditModal && selectedUser && (
+          <Modal
+            show={showEditModal}
+            onClose={() => {
+              setShowEditModal(false);
+              setSelectedUser(null);
+            }}
+            title="Edit Profile"
+            className="admin-users-modal"
+            container={modalContainer}
+          >
+            <div className="admin-users-form">
+              <div className="row g-2">
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="edit-user-first-name">
+                    First Name
+                  </label>
+                  <input
+                    id="edit-user-first-name"
+                    className="form-control form-control-sm"
+                    value={editForm.first_name}
+                    onChange={(e) => setEditForm((f) => ({ ...f, first_name: e.target.value }))}
+                  />
+                </div>
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="edit-user-last-name">
+                    Last Name
+                  </label>
+                  <input
+                    id="edit-user-last-name"
+                    className="form-control form-control-sm"
+                    value={editForm.last_name}
+                    onChange={(e) => setEditForm((f) => ({ ...f, last_name: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="admin-users-form-label" htmlFor="edit-user-middle-name">
+                  Middle Name
+                </label>
+                <input
+                  id="edit-user-middle-name"
+                  className="form-control form-control-sm"
+                  value={editForm.middle_name}
+                  onChange={(e) => setEditForm((f) => ({ ...f, middle_name: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="admin-users-form-label" htmlFor="edit-user-student-id">
+                  Student ID
+                </label>
+                <input
+                  id="edit-user-student-id"
+                  className="form-control form-control-sm font-mono-tabular"
+                  value={editForm.student_id}
+                  onChange={(e) => setEditForm((f) => ({ ...f, student_id: e.target.value }))}
+                />
+              </div>
+              <div className="row g-2">
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="edit-user-department">
+                    Department
+                  </label>
+                  <select
+                    id="edit-user-department"
+                    className="form-select form-select-sm"
+                    value={editForm.department_code}
+                    onChange={async (e) => {
+                      const code = e.target.value;
+                      setEditForm((f) => ({ ...f, department_code: code, course_code: '' }));
+                      if (code) {
+                        const cr = await authService.getCoursesByDepartment(code);
+                        setEditCourses(cr.data || []);
+                      }
+                    }}
+                  >
+                    <option value="">—</option>
+                    {editDepartments.map((d) => (
+                      <option key={d.code || d.id} value={d.code}>
+                        {d.name} ({d.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="edit-user-course">
+                    Course
+                  </label>
+                  <select
+                    id="edit-user-course"
+                    className="form-select form-select-sm"
+                    value={editForm.course_code}
+                    onChange={(e) => setEditForm((f) => ({ ...f, course_code: e.target.value }))}
+                  >
+                    <option value="">—</option>
+                    {editCourses.map((c) => (
+                      <option key={c.code || c.id} value={c.code}>
+                        {c.name} ({c.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="row g-2">
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="edit-user-year">
+                    Year Level
+                  </label>
+                  <select
+                    id="edit-user-year"
+                    className="form-select form-select-sm"
+                    value={editForm.year_level}
+                    onChange={(e) => setEditForm((f) => ({ ...f, year_level: e.target.value }))}
+                  >
+                    <option value="">—</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
+                </div>
+                <div className="col-md-6">
+                  <label className="admin-users-form-label" htmlFor="edit-user-section">
+                    Section
+                  </label>
+                  <input
+                    id="edit-user-section"
+                    className="form-control form-control-sm"
+                    value={editForm.section}
+                    onChange={(e) => setEditForm((f) => ({ ...f, section: e.target.value }))}
+                    maxLength={50}
+                  />
+                </div>
+              </div>
+              <div className="form-check">
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  id="edit-is-verified"
+                  checked={editForm.is_verified}
+                  onChange={(e) => setEditForm((f) => ({ ...f, is_verified: e.target.checked }))}
+                />
+                <label className="form-check-label" htmlFor="edit-is-verified">
+                  Student verified (profile reviewed)
+                </label>
+              </div>
+            </div>
+            <div className="admin-users-modal-actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setShowEditModal(false);
+                  setSelectedUser(null);
                 }}
               >
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-              </select>
-              <span>entries</span>
-            </div>
-
-            <div className="admin-users-pagination">
-              <button
-                type="button"
-                className="admin-users-page-btn"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={safeCurrentPage <= 1}
-              >
-                &lt; Previous
-              </button>
-
-              {paginationPages.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`admin-users-page-btn ${p === safeCurrentPage ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(p)}
-                >
-                  [{p}]
-                </button>
-              ))}
-
-              <button
-                type="button"
-                className="admin-users-page-btn"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={safeCurrentPage >= totalPages}
-              >
-                Next &gt;
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="admin-card-container admin-empty-state">
-          <Icon name="users" size={48} className="admin-empty-state-icon" />
-          <h5 className="admin-empty-state-title">No Users Found</h5>
-          <p className="admin-empty-state-message">
-            {filter !== 'all' ? `No ${filter} users found.` : 'No users registered yet.'}
-          </p>
-        </div>
-      )}
-
-      {/* Add User Modal */}
-      {showAddModal && (
-        <Modal
-          show={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          title="Add New User"
-        >
-          <form onSubmit={handleAddUserSubmit} className="admin-edit-profile-form">
-            <div className="row g-2 mb-2">
-              <div className="col-md-6">
-                <label className="admin-modal-label">Username / Student ID *</label>
-                <input
-                  required
-                  className="form-control form-control-sm"
-                  value={addForm.username}
-                  onChange={(e) => setAddForm((f) => ({ ...f, username: e.target.value, student_id: e.target.value }))}
-                  placeholder="e.g. 2025-12345"
-                />
-              </div>
-              <div className="col-md-6">
-                <label className="admin-modal-label">Email *</label>
-                <input
-                  required
-                  type="email"
-                  className="form-control form-control-sm"
-                  value={addForm.email}
-                  onChange={(e) => setAddForm((f) => ({ ...f, email: e.target.value }))}
-                  placeholder="user@ssct.edu.ph"
-                />
-              </div>
-            </div>
-
-            <div className="row g-2 mb-2">
-              <div className="col-md-4">
-                <label className="admin-modal-label">First Name *</label>
-                <input
-                  required
-                  className="form-control form-control-sm"
-                  value={addForm.first_name}
-                  onChange={(e) => setAddForm((f) => ({ ...f, first_name: e.target.value }))}
-                />
-              </div>
-              <div className="col-md-4">
-                <label className="admin-modal-label">Middle Name</label>
-                <input
-                  className="form-control form-control-sm"
-                  value={addForm.middle_name}
-                  onChange={(e) => setAddForm((f) => ({ ...f, middle_name: e.target.value }))}
-                />
-              </div>
-              <div className="col-md-4">
-                <label className="admin-modal-label">Last Name *</label>
-                <input
-                  required
-                  className="form-control form-control-sm"
-                  value={addForm.last_name}
-                  onChange={(e) => setAddForm((f) => ({ ...f, last_name: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="row g-2 mb-2">
-              <div className="col-md-6">
-                <label className="admin-modal-label">Department</label>
-                <select
-                  className="admin-modal-select"
-                  value={addForm.department_code}
-                  onChange={async (e) => {
-                    const code = e.target.value;
-                    setAddForm((f) => ({ ...f, department_code: code, course_code: '' }));
-                    if (code) {
-                      const cr = await authService.getCoursesByDepartment(code);
-                      setEditCourses(cr.data || []);
-                    }
-                  }}
-                >
-                  <option value="">—</option>
-                  {editDepartments.map((d) => (
-                    <option key={d.code || d.id} value={d.code}>
-                      {d.name} ({d.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="col-md-6">
-                <label className="admin-modal-label">Course</label>
-                <select
-                  className="admin-modal-select"
-                  value={addForm.course_code}
-                  onChange={(e) => setAddForm((f) => ({ ...f, course_code: e.target.value }))}
-                >
-                  <option value="">—</option>
-                  {editCourses.map((c) => (
-                    <option key={c.code || c.id} value={c.code}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="row g-2 mb-2">
-              <div className="col-md-6">
-                <label className="admin-modal-label">Year Level</label>
-                <select
-                  className="admin-modal-select"
-                  value={addForm.year_level}
-                  onChange={(e) => setAddForm((f) => ({ ...f, year_level: e.target.value }))}
-                >
-                  <option value="">—</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                </select>
-              </div>
-              <div className="col-md-6">
-                <label className="admin-modal-label">Section</label>
-                <input
-                  className="form-control form-control-sm"
-                  value={addForm.section}
-                  onChange={(e) => setAddForm((f) => ({ ...f, section: e.target.value }))}
-                  placeholder="e.g. A"
-                />
-              </div>
-            </div>
-
-            <div className="mb-3">
-              <label className="admin-modal-label">Temporary Password *</label>
-              <input
-                required
-                type="password"
-                className="form-control form-control-sm"
-                value={addForm.password}
-                onChange={(e) => setAddForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="At least 8 characters"
-                minLength={8}
-              />
-            </div>
-
-            <div className="admin-modal-buttons">
-              <Button variant="secondary" onClick={() => setShowAddModal(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" type="submit" disabled={modalSubmitting}>
-                {modalSubmitting ? 'Creating…' : 'Create User'}
+              <Button variant="primary" size="sm" onClick={handleSaveEditProfile} disabled={modalSubmitting}>
+                {modalSubmitting ? 'Saving…' : 'Save'}
               </Button>
             </div>
-          </form>
-        </Modal>
-      )}
+          </Modal>
+        )}
 
-      {/* Edit Profile Modal */}
-      {showEditModal && selectedUser && (
-        <Modal
-          show={showEditModal}
-          onClose={() => {
-            setShowEditModal(false);
-            setSelectedUser(null);
-          }}
-          title="Edit Profile"
-        >
-          <div className="admin-edit-profile-form">
-            <div className="row g-2 mb-2">
-              <div className="col-md-6">
-                <label className="admin-modal-label">First Name</label>
-                <input
-                  className="form-control form-control-sm"
-                  value={editForm.first_name}
-                  onChange={(e) => setEditForm((f) => ({ ...f, first_name: e.target.value }))}
-                />
-              </div>
-              <div className="col-md-6">
-                <label className="admin-modal-label">Last Name</label>
-                <input
-                  className="form-control form-control-sm"
-                  value={editForm.last_name}
-                  onChange={(e) => setEditForm((f) => ({ ...f, last_name: e.target.value }))}
-                />
-              </div>
-            </div>
-            <div className="mb-2">
-              <label className="admin-modal-label">Middle Name</label>
-              <input
-                className="form-control form-control-sm"
-                value={editForm.middle_name}
-                onChange={(e) => setEditForm((f) => ({ ...f, middle_name: e.target.value }))}
-              />
-            </div>
-            <div className="mb-2">
-              <label className="admin-modal-label">Student ID</label>
-              <input
-                className="form-control form-control-sm"
-                value={editForm.student_id}
-                onChange={(e) => setEditForm((f) => ({ ...f, student_id: e.target.value }))}
-              />
-            </div>
-            <div className="row g-2 mb-2">
-              <div className="col-md-6">
-                <label className="admin-modal-label">Department</label>
-                <select
-                  className="admin-modal-select"
-                  value={editForm.department_code}
-                  onChange={async (e) => {
-                    const code = e.target.value;
-                    setEditForm((f) => ({ ...f, department_code: code, course_code: '' }));
-                    if (code) {
-                      const cr = await authService.getCoursesByDepartment(code);
-                      setEditCourses(cr.data || []);
-                    }
-                  }}
-                >
-                  <option value="">—</option>
-                  {editDepartments.map((d) => (
-                    <option key={d.code || d.id} value={d.code}>
-                      {d.name} ({d.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="col-md-6">
-                <label className="admin-modal-label">Course</label>
-                <select
-                  className="admin-modal-select"
-                  value={editForm.course_code}
-                  onChange={(e) => setEditForm((f) => ({ ...f, course_code: e.target.value }))}
-                >
-                  <option value="">—</option>
-                  {editCourses.map((c) => (
-                    <option key={c.code || c.id} value={c.code}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="mb-2">
-              <label className="admin-modal-label">Year Level</label>
-              <select
-                className="admin-modal-select"
-                value={editForm.year_level}
-                onChange={(e) => setEditForm((f) => ({ ...f, year_level: e.target.value }))}
-              >
-                <option value="">—</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-              </select>
-            </div>
-            <div className="mb-2">
-              <label className="admin-modal-label">Section</label>
-              <input
-                className="form-control form-control-sm"
-                value={editForm.section}
-                onChange={(e) => setEditForm((f) => ({ ...f, section: e.target.value }))}
-                maxLength={50}
-              />
-            </div>
-            <div className="mb-3 form-check">
-              <input
-                type="checkbox"
-                className="form-check-input"
-                id="edit-is-verified"
-                checked={editForm.is_verified}
-                onChange={(e) => setEditForm((f) => ({ ...f, is_verified: e.target.checked }))}
-              />
-              <label className="form-check-label" htmlFor="edit-is-verified">
-                Student verified (profile reviewed)
-              </label>
-            </div>
-          </div>
-          <div className="admin-modal-buttons">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setShowEditModal(false);
-                setSelectedUser(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={handleSaveEditProfile} disabled={modalSubmitting}>
-              {modalSubmitting ? 'Saving…' : 'Save'}
-            </Button>
-          </div>
-        </Modal>
-      )}
-
-      {/* Password Reset Modal */}
-      {showPasswordModal && (
-        <Modal
-          show={showPasswordModal}
-          onClose={() => {
-            setShowPasswordModal(false);
-            setSelectedUser(null);
-            setGeneratedPassword('');
-            setPasswordCopied(false);
-          }}
-          title="Reset Password"
-        >
-          <div>
-            <p style={{ marginBottom: '1rem' }}>
-              Reset password for <strong>{selectedUser?.user?.first_name} {selectedUser?.user?.last_name}</strong>
-            </p>
-            
-            <div className="admin-modal-info-box-blue">
-              <p className="admin-modal-info-text-blue" style={{ marginBottom: '0.5rem', fontWeight: 600 }}>
-                Generated Password:
+        {/* Password Reset Modal */}
+        {showPasswordModal && (
+          <Modal
+            show={showPasswordModal}
+            onClose={() => {
+              setShowPasswordModal(false);
+              setSelectedUser(null);
+              setGeneratedPassword('');
+              setPasswordCopied(false);
+            }}
+            title="Reset Password"
+            className="admin-users-modal"
+            container={modalContainer}
+          >
+            <div>
+              <p className="admin-users-modal-lead">
+                Reset password for <strong>{selectedUser?.user?.first_name} {selectedUser?.user?.last_name}</strong>
               </p>
-              <div className="admin-password-container">
-                <code className="admin-password-code">
-                  {generatedPassword}
-                </code>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(generatedPassword);
-                    setPasswordCopied(true);
-                  }}
-                  className={`admin-password-copy-btn ${passwordCopied ? 'admin-password-copy-btn-success' : 'admin-password-copy-btn-primary'}`}
-                  title="Copy to clipboard"
-                >
-                  <Icon name={passwordCopied ? 'checkCircle' : 'copy'} size={18} />
-                  {passwordCopied ? 'Copied!' : 'Copy'}
-                </button>
+
+              <div className="admin-users-password-box">
+                <p className="admin-users-password-label">Generated Password</p>
+                <div className="admin-users-password-row">
+                  <code className="admin-users-password-code font-mono-tabular">
+                    {generatedPassword}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(generatedPassword);
+                      setPasswordCopied(true);
+                    }}
+                    className={`btn btn-sm ${passwordCopied ? 'btn-success' : 'btn-primary'}`}
+                    title="Copy to clipboard"
+                  >
+                    <Icon name={passwordCopied ? 'checkCircle' : 'copy'} size={15} />
+                    <span>{passwordCopied ? 'Copied!' : 'Copy'}</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-          
-          <div className="admin-modal-buttons">
-            <Button 
-              variant="secondary" 
-              onClick={() => {
-                setShowPasswordModal(false);
-                setSelectedUser(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button 
-              variant="primary" 
-              onClick={handleConfirmPasswordReset}
-              disabled={modalSubmitting}
-            >
-              {modalSubmitting ? 'Resetting...' : 'Confirm Reset'}
-            </Button>
-          </div>
-        </Modal>
-      )}
 
-      {/* Single Archive/Delete Confirmation Modal */}
-      {showDeleteModal && (
-        <Modal
-          show={showDeleteModal}
-          onClose={() => {
-            setShowDeleteModal(false);
-            setSelectedUser(null);
-          }}
-          title="Toggle User Status"
-        >
-          <p>
-            Are you sure you want to {selectedUser?.user?.is_active ? 'deactivate/archive' : 'reactivate'} <strong>{selectedUser?.user?.first_name} {selectedUser?.user?.last_name}</strong>?
-          </p>
-          
-          <div className="admin-modal-buttons">
-            <Button 
-              variant="secondary" 
-              onClick={() => {
-                setShowDeleteModal(false);
-                setSelectedUser(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button 
-              variant="danger" 
-              onClick={handleDeleteUser}
-              disabled={modalSubmitting}
-            >
-              {modalSubmitting ? 'Updating...' : 'Confirm'}
-            </Button>
-          </div>
-        </Modal>
-      )}
+            <div className="admin-users-modal-actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setShowPasswordModal(false);
+                  setSelectedUser(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleConfirmPasswordReset}
+                disabled={modalSubmitting}
+              >
+                {modalSubmitting ? 'Resetting...' : 'Confirm Reset'}
+              </Button>
+            </div>
+          </Modal>
+        )}
 
-      {/* Bulk Archive Modal */}
-      {showBulkDeleteModal && (
-        <Modal
-          show={showBulkDeleteModal}
-          onClose={() => setShowBulkDeleteModal(false)}
-          title="Archive Selected Users"
-        >
-          <p>
-            Are you sure you want to archive / toggle active status for <strong>{selectedUserIds.length}</strong> selected users?
-          </p>
-          
-          <div className="admin-modal-buttons">
-            <Button 
-              variant="secondary" 
-              onClick={() => setShowBulkDeleteModal(false)}
-            >
-              Cancel
-            </Button>
-            <Button 
-              variant="danger" 
-              onClick={handleBulkArchive}
-              disabled={modalSubmitting}
-            >
-              {modalSubmitting ? 'Archiving...' : 'Archive Selected'}
-            </Button>
-          </div>
-        </Modal>
-      )}
+        {/* Single Archive/Delete Confirmation Modal */}
+        {showDeleteModal && (
+          <Modal
+            show={showDeleteModal}
+            onClose={() => {
+              setShowDeleteModal(false);
+              setSelectedUser(null);
+            }}
+            title="Toggle User Status"
+            className="admin-users-modal"
+            container={modalContainer}
+          >
+            <p className="admin-users-modal-lead">
+              Are you sure you want to {selectedUser?.user?.is_active ? 'deactivate/archive' : 'reactivate'} <strong>{selectedUser?.user?.first_name} {selectedUser?.user?.last_name}</strong>?
+            </p>
 
-      {/* Student Roster Sync Modal */}
-      {showSyncModal && (
-        <RosterSyncModal
-          show={showSyncModal}
-          isOpen={showSyncModal}
-          onHide={() => setShowSyncModal(false)}
-          onClose={() => setShowSyncModal(false)}
-          onSuccess={() => {
-            fetchUsers();
-          }}
-        />
-      )}
+            <div className="admin-users-modal-actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setSelectedUser(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={handleDeleteUser}
+                disabled={modalSubmitting}
+              >
+                {modalSubmitting ? 'Updating...' : 'Confirm'}
+              </Button>
+            </div>
+          </Modal>
+        )}
 
+        {/* Bulk Archive Modal */}
+        {showBulkDeleteModal && (
+          <Modal
+            show={showBulkDeleteModal}
+            onClose={() => setShowBulkDeleteModal(false)}
+            title="Archive Selected Users"
+            className="admin-users-modal"
+            container={modalContainer}
+          >
+            <p className="admin-users-modal-lead">
+              Are you sure you want to archive / toggle active status for <strong className="font-mono-tabular">{selectedUserIds.length}</strong> selected users?
+            </p>
+
+            <div className="admin-users-modal-actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowBulkDeleteModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={handleBulkArchive}
+                disabled={modalSubmitting}
+              >
+                {modalSubmitting ? 'Archiving...' : 'Archive Selected'}
+              </Button>
+            </div>
+          </Modal>
+        )}
+
+        {/* Student Roster Sync Modal */}
+        {showSyncModal && (
+          <RosterSyncModal
+            show={showSyncModal}
+            isOpen={showSyncModal}
+            onHide={() => setShowSyncModal(false)}
+            onClose={() => setShowSyncModal(false)}
+            onSuccess={() => {
+              fetchUsers();
+            }}
+          />
+        )}
+      </div>
     </Container>
-
   );
 };
 

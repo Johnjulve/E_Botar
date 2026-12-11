@@ -6,11 +6,24 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, Alert, Modal, Icon } from '../../../components/common';
+import { LoadingSpinner, Alert, Modal, Icon, PageHeader } from '../../../components/common';
 import { candidateService } from '../../../services';
 import { formatDate, getApplicationStatus } from '../../../utils/formatters';
 import { getInitials } from '../../../utils/helpers';
-import '../admin.css';
+import '../admin-applications.css';
+
+const getStatusModifier = (variant) => {
+  switch (variant) {
+    case 'warning':
+      return 'admin-app-status--warning';
+    case 'success':
+      return 'admin-app-status--success';
+    case 'danger':
+      return 'admin-app-status--danger';
+    default:
+      return 'admin-app-status--neutral';
+  }
+};
 
 const ApplicationReviewPage = () => {
   const { id } = useParams();
@@ -45,6 +58,7 @@ const ApplicationReviewPage = () => {
   };
 
   const handleReview = (action) => {
+    setError('');
     setReviewModal((prev) => ({
       ...prev,
       action,
@@ -116,10 +130,15 @@ const ApplicationReviewPage = () => {
   if (error && !application) {
     return (
       <Container>
-        <Alert variant="danger">{error}</Alert>
-        <Link to="/admin/applications" className="admin-btn secondary">
-          Back to Applications
-        </Link>
+        <div className="admin-review-page">
+          <div className="admin-review-error-fallback">
+            <Alert variant="danger">{error}</Alert>
+            <Link to="/admin/applications" className="btn btn-secondary btn-sm">
+              <Icon name="chevronLeft" size={16} />
+              Back to Applications
+            </Link>
+          </div>
+        </div>
       </Container>
     );
   }
@@ -129,211 +148,269 @@ const ApplicationReviewPage = () => {
   }
 
   const status = getApplicationStatus(application.status);
+  const statusModifier = getStatusModifier(status.variant);
   const canReview = application.status === 'pending';
+  const isApproveAction = reviewModal.action === 'approve';
+
+  const handleCloseModal = () => {
+    if (!submitting) {
+      setError('');
+      setReviewModal((prev) => ({ ...prev, showModal: false }));
+    }
+  };
 
   return (
     <Container>
       <div className="admin-review-page">
-      {/* Header */}
-      <div className="admin-header admin-review-page-header">
-        <div className="admin-review-header-flex">
-          <div>
-            <h1>Application Review</h1>
-            <p>Review candidate application details</p>
-          </div>
-          <div className="admin-header-actions">
-            <Link to="/admin/applications" className="admin-btn secondary">
-              <Icon name="arrow" size={16} />
-              Back to Applications
-            </Link>
-            <div
-              className={`admin-status-badge admin-review-status-badge ${
-                status.variant === 'warning'
-                  ? 'admin-status-badge-warning'
-                  : status.variant === 'success'
-                    ? 'admin-status-badge-success'
-                    : 'admin-status-badge-danger'
-              }`}
-            >
-              {status.label}
-            </div>
-          </div>
-        </div>
-      </div>
+        <PageHeader
+          title="Application Review"
+          subtitle="Review candidate application details"
+          icon={<Icon name="tasks" size={22} />}
+          actions={
+            <>
+              <span className={`admin-app-status ${statusModifier}`}>
+                {status.label}
+              </span>
+              <Link to="/admin/applications" className="btn btn-secondary btn-sm">
+                <Icon name="chevronLeft" size={16} />
+                Back to Applications
+              </Link>
+            </>
+          }
+        />
 
-      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
+        {error && !reviewModal.showModal && (
+          <Alert variant="danger" dismissible onClose={() => setError('')}>
+            {error}
+          </Alert>
+        )}
 
-      <div className="admin-review-layout">
-        <div className="admin-review-top-card">
-          <div className="admin-review-top-card-left">
+        {/* Candidate Summary Card */}
+        <section className="admin-review-summary-card">
+          <div className="admin-review-candidate">
             {application.photo ? (
               <img
                 src={application.photo}
-                alt="Candidate"
+                alt={`${application.user?.first_name || ''} ${application.user?.last_name || ''}`.trim() || 'Candidate'}
                 className="admin-review-avatar-photo"
               />
             ) : (
-              <div className="admin-avatar primary admin-review-avatar-large">
-                {getInitials(`${application.user?.first_name} ${application.user?.last_name}`)}
+              <div className="admin-review-avatar-initials" aria-hidden="true">
+                {getInitials(`${application.user?.first_name || ''} ${application.user?.last_name || ''}`.trim()) || '?'}
               </div>
             )}
+
+            <div className="admin-review-candidate-text">
+              <h2 className="admin-review-candidate-name">
+                {application.user?.first_name} {application.user?.last_name}
+              </h2>
+              <p className="admin-review-candidate-email">
+                {application.user?.email}
+              </p>
+            </div>
           </div>
 
-          <div className="admin-review-top-card-center">
-            <div className="admin-review-name-xl">
-              {application.user?.first_name} {application.user?.last_name}
+          <div className="admin-review-meta-grid">
+            <div className="admin-review-meta-tile">
+              <span className="admin-review-meta-label">Position</span>
+              <span className="admin-review-meta-value">{application.position?.name}</span>
             </div>
-            <div className="admin-review-email">
-              {application.user?.email}
+            <div className="admin-review-meta-tile">
+              <span className="admin-review-meta-label">Election</span>
+              <span className="admin-review-meta-value">{application.election?.title}</span>
             </div>
-          </div>
-
-          <div className="admin-review-top-card-right">
-            <div className="admin-review-meta-grid">
-              <div className="admin-review-meta-item">
-                <div className="admin-review-info-label">Position</div>
-                <div className="admin-review-info-value">{application.position?.name}</div>
-              </div>
-              <div className="admin-review-meta-item">
-                <div className="admin-review-info-label">Submitted</div>
-                <div className="admin-review-info-value-small">
-                  {formatDate(application.submitted_at, 'datetime')}
-                </div>
-              </div>
-              <div className="admin-review-meta-item">
-                <div className="admin-review-info-label">Election</div>
-                <div className="admin-review-info-value">{application.election?.title}</div>
-              </div>
-              <div className="admin-review-meta-item">
-                <div className="admin-review-info-label">Reviewed</div>
-                <div className="admin-review-info-value-small">
-                  {application.reviewed_at ? formatDate(application.reviewed_at, 'datetime') : '—'}
-                </div>
-              </div>
-            </div>
-
             {application.party && (
-              <div className="admin-review-party">
-                <div className="admin-review-info-label">Party</div>
-                <div className="admin-review-info-value">{application.party.name}</div>
+              <div className="admin-review-meta-tile">
+                <span className="admin-review-meta-label">Party</span>
+                <span className="admin-review-meta-value">{application.party.name}</span>
               </div>
             )}
+            <div className="admin-review-meta-tile">
+              <span className="admin-review-meta-label">Submitted</span>
+              <span className="admin-review-meta-value font-mono-tabular">
+                {formatDate(application.submitted_at, 'datetime')}
+              </span>
+            </div>
+            <div className="admin-review-meta-tile">
+              <span className="admin-review-meta-label">Reviewed</span>
+              <span className="admin-review-meta-value font-mono-tabular">
+                {application.reviewed_at ? formatDate(application.reviewed_at, 'datetime') : '—'}
+              </span>
+            </div>
           </div>
-        </div>
+        </section>
 
         {canReview && (
-          <div className="admin-review-actions-row">
-            <button
-              className="admin-btn success"
-              onClick={() => handleReview('approve')}
-            >
-              <Icon name="checkCircle" size={16} />
-              Approve Application
-            </button>
-            <button
-              className="admin-btn danger"
-              onClick={() => handleReview('reject')}
-            >
-              <Icon name="xCircle" size={16} />
-              Reject Application
-            </button>
+          <div className="admin-review-action-bar">
+            <p className="admin-review-action-copy">
+              This application is pending review. Choose an action below to finalize.
+            </p>
+            <div className="admin-review-action-buttons">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => handleReview('approve')}
+              >
+                <Icon name="checkCircle" size={16} />
+                Approve Application
+              </button>
+              <button
+                type="button"
+                className="btn btn-destructive-soft"
+                onClick={() => handleReview('reject')}
+              >
+                <Icon name="xCircle" size={16} />
+                Reject Application
+              </button>
+            </div>
           </div>
         )}
 
-        <div className="admin-review-section admin-review-section-wide">
-          <h3 className="admin-review-section-title">
+        {/* Manifesto */}
+        <section className="admin-review-section">
+          <h2 className="admin-review-section-heading">
             Manifesto
-          </h3>
+          </h2>
           {application.manifesto ? (
             <div className="admin-review-content-box">
               {application.manifesto}
             </div>
           ) : (
-            <p className="admin-empty-state-message admin-review-empty-message">
+            <p className="admin-review-empty-text">
               No manifesto provided
             </p>
           )}
-        </div>
+        </section>
 
+        {/* Candidate Photo */}
         {application.photo && (
-          <div className="admin-review-section admin-review-section-wide">
-            <h3 className="admin-review-section-title">
+          <section className="admin-review-section">
+            <h2 className="admin-review-section-heading">
               Candidate Photo
-            </h3>
-            <img
-              src={application.photo}
-              alt="Candidate"
-              className="admin-review-image"
-            />
-          </div>
+            </h2>
+            <div className="admin-review-photo-frame">
+              <img
+                src={application.photo}
+                alt={`${application.user?.first_name || ''} ${application.user?.last_name || ''}`.trim() || 'Candidate'}
+                className="admin-review-photo-img"
+              />
+            </div>
+          </section>
         )}
 
+        {/* Review Notes */}
         {application.review_notes && (
-          <div className="admin-review-section admin-review-section-wide">
-            <h3 className="admin-review-section-title">
+          <section className="admin-review-section">
+            <h2 className="admin-review-section-heading">
               Review Notes
-            </h3>
-            <div className="admin-review-notes-box">
+            </h2>
+            <div className="admin-review-content-box">
               {application.review_notes}
             </div>
             {application.reviewed_by && (
-              <p className="admin-review-notes-text">
-                Reviewed by: <strong>{application.reviewed_by.first_name} {application.reviewed_by.last_name}</strong>
+              <p className="admin-review-reviewer-meta">
+                Reviewed by:{' '}
+                <strong>
+                  {application.reviewed_by.first_name} {application.reviewed_by.last_name}
+                </strong>
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Review Confirmation Modal */}
+        <Modal
+          show={reviewModal.showModal}
+          onHide={handleCloseModal}
+          title={`${isApproveAction ? 'Approve' : 'Reject'} Application`}
+          className="admin-applications-modal"
+          container={typeof document !== 'undefined' ? document.body : undefined}
+          backdrop={submitting ? 'static' : true}
+          keyboard={!submitting}
+          footer={
+            <div className="admin-applications-modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCloseModal}
+                disabled={submitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`btn ${isApproveAction ? 'btn-primary' : 'btn-danger'}`}
+                onClick={submitReview}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <>
+                    <span className="btn-spinner" aria-hidden="true" />
+                    {isApproveAction ? 'Approving...' : 'Rejecting...'}
+                  </>
+                ) : (
+                  <>
+                    <Icon name={isApproveAction ? 'checkCircle' : 'xCircle'} size={16} />
+                    {isApproveAction ? 'Approve' : 'Reject'}
+                  </>
+                )}
+              </button>
+            </div>
+          }
+        >
+          <Alert variant={isApproveAction ? 'success' : 'warning'}>
+            <strong>
+              {isApproveAction
+                ? 'Approve this candidate application?'
+                : 'Reject this candidate application?'}
+            </strong>
+          </Alert>
+
+          {error && (
+            <Alert variant="danger" dismissible onClose={() => setError('')}>
+              {error}
+            </Alert>
+          )}
+
+          <div className="admin-applications-modal-field">
+            <label htmlFor="review-modal-notes" className="form-label">
+              Review Notes
+              {reviewModal.action === 'reject' && (
+                <span className="admin-applications-modal-required" aria-hidden="true">*</span>
+              )}
+            </label>
+            <textarea
+              id="review-modal-notes"
+              className="form-control"
+              rows="4"
+              value={reviewModal.notes}
+              onChange={(e) => setReviewModal((prev) => ({ ...prev, notes: e.target.value }))}
+              placeholder={
+                reviewModal.action === 'reject'
+                  ? 'Please provide a reason for rejecting this application (required)...'
+                  : 'Add notes about why you approved this application (optional)...'
+              }
+              required={reviewModal.action === 'reject'}
+            />
+            {reviewModal.action === 'reject' && (
+              <p className="admin-applications-modal-help">
+                Review notes are required when rejecting an application.
               </p>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Review Modal */}
-      <Modal
-        show={reviewModal.showModal}
-        onHide={() => setReviewModal((prev) => ({ ...prev, showModal: false }))}
-        title={`${reviewModal.action === 'approve' ? 'Approve' : 'Reject'} Application`}
-        confirmText={reviewModal.action === 'approve' ? 'Approve' : 'Reject'}
-        cancelText="Cancel"
-        onConfirm={submitReview}
-        confirmVariant={reviewModal.action === 'approve' ? 'success' : 'danger'}
-        confirmLoading={submitting}
-      >
-        <Alert variant={reviewModal.action === 'approve' ? 'success' : 'warning'}>
-          <strong>
-            {reviewModal.action === 'approve'
-              ? 'Approve this candidate application?'
-              : 'Reject this candidate application?'}
-          </strong>
-        </Alert>
-
-        <div className="admin-review-modal-field">
-          <label className="admin-modal-label">
-            Review Notes
-            {reviewModal.action === 'reject' && (
-              <span className="admin-modal-required">*</span>
-            )}
-          </label>
-          <textarea
-            className="admin-modal-textarea"
-            rows="4"
-            value={reviewModal.notes}
-            onChange={(e) => setReviewModal((prev) => ({ ...prev, notes: e.target.value }))}
-            placeholder={reviewModal.action === 'reject' 
-              ? 'Please provide a reason for rejecting this application (required)...'
-              : `Add notes about why you approved this application (optional)...`}
-            required={reviewModal.action === 'reject'}
-          />
-          {reviewModal.action === 'reject' && (
-            <p className="admin-modal-help-text">
-              Review notes are required when rejecting an application.
-            </p>
-          )}
-        </div>
-
-        <div className="admin-modal-info-box">
-          <strong>Applicant:</strong> {application.user?.first_name} {application.user?.last_name}<br />
-          <strong>Position:</strong> {application.position?.name}<br />
-          <strong>Election:</strong> {application.election?.title}
-        </div>
-      </Modal>
+          <div className="admin-applications-modal-summary">
+            <div>
+              <strong>Applicant:</strong> {application.user?.first_name} {application.user?.last_name}
+            </div>
+            <div>
+              <strong>Position:</strong> {application.position?.name}
+            </div>
+            <div>
+              <strong>Election:</strong> {application.election?.title}
+            </div>
+          </div>
+        </Modal>
       </div>
     </Container>
   );

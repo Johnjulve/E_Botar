@@ -4,13 +4,14 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, SearchBar, Icon } from '../../../components/common';
+import { LoadingSpinner, SearchBar, Icon, PageHeader } from '../../../components/common';
 import { authService, adaptUserProfileList } from '../../../services';
 import { getInitials, formatYearLevelNumeric, parseYearLevelNumber } from '../../../utils/helpers';
 import { useTableSort } from '../../../hooks/useTableSort';
 import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin.css';
+import '../admin-users.css';
 
 const UserDirectoryPage = () => {
   const [loading, setLoading] = useState(true);
@@ -253,259 +254,254 @@ const UserDirectoryPage = () => {
 
   return (
     <Container>
-      <div className="admin-header">
-        <h1>
-          <Icon name="users" size={28} className="admin-icon-primary" />
-          User Directory
-        </h1>
-        <p>
-          Read-only directory of {isStudentsView ? 'students' : 'staff and administrators'} with academic information.
-        </p>
-      </div>
+      <div className="admin-users-page admin-user-directory-page">
+        <PageHeader
+          title="User Directory"
+          subtitle={`Read-only directory of ${isStudentsView ? 'students' : 'staff and administrators'} with academic information.`}
+          icon={<Icon name="users" size={24} />}
+          actions={
+            <Link to="/admin" className="btn btn-secondary btn-sm">
+              Back to Dashboard
+            </Link>
+          }
+        />
 
-      <div className="admin-filter-tabs">
-        <button
-          type="button"
-          onClick={() => setType('students')}
-          className={`admin-filter-btn ${
-            isStudentsView ? 'admin-filter-btn-default' : 'admin-filter-btn-inactive'
-          }`}
-        >
-          <Icon name="users" size={16} />
-          Students
-        </button>
-        <button
-          type="button"
-          onClick={() => setType('staff')}
-          className={`admin-filter-btn ${
-            !isStudentsView ? 'admin-filter-btn-default' : 'admin-filter-btn-inactive'
-          }`}
-        >
-          <Icon name="users" size={16} />
-          Staff / Admin
-        </button>
-      </div>
-
-      <SearchBar
-        value={filters.search}
-        onChange={(value) => handleFilterChange('search', value)}
-        placeholder="Search by name, email, username, or student ID..."
-        onAdvancedToggle={() => setShowSearchFilters((prev) => !prev)}
-        advancedOpen={showSearchFilters}
-        alignActions="center"
-      />
-
-      {showSearchFilters && (
-        <div className="admin-search-container">
-          <div
-            style={{
-              marginTop: '0.75rem',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              fontSize: '0.85rem',
-            }}
+        <div className="admin-users-tabs" role="group" aria-label="Directory user type">
+          <button
+            type="button"
+            onClick={() => setType('students')}
+            className={`admin-users-tab-btn ${isStudentsView ? 'is-active' : ''}`}
+            aria-pressed={isStudentsView}
           >
-            <span style={{ fontWeight: 600 }}>Search in:</span>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.name}
-                onChange={() => toggleSearchField('name')}
-              />
-              <span>Name</span>
-            </label>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.email}
-                onChange={() => toggleSearchField('email')}
-              />
-              <span>Email</span>
-            </label>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.username}
-                onChange={() => toggleSearchField('username')}
-              />
-              <span>Username</span>
-            </label>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.studentId}
-                onChange={() => toggleSearchField('studentId')}
-              />
-              <span>ID</span>
-            </label>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.college}
-                onChange={() => toggleSearchField('college')}
-              />
-              <span>College</span>
-            </label>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.course}
-                onChange={() => toggleSearchField('course')}
-              />
-              <span>Course</span>
-            </label>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.yearLevel}
-                onChange={() => toggleSearchField('yearLevel')}
-              />
-              <span>Year</span>
-            </label>
-            <label className="admin-filter-chip">
-              <input
-                type="checkbox"
-                checked={searchFields.role}
-                onChange={() => toggleSearchField('role')}
-              />
-              <span>Role</span>
-            </label>
-          </div>
+            <Icon name="users" size={16} />
+            <span>Students</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setType('staff')}
+            className={`admin-users-tab-btn ${!isStudentsView ? 'is-active' : ''}`}
+            aria-pressed={!isStudentsView}
+          >
+            <Icon name="shield" size={16} />
+            <span>Staff &amp; Admin</span>
+          </button>
         </div>
-      )}
 
-      {filteredUsers.length > 0 && (
-        <div className="admin-stats-grid" style={{ marginBottom: '1.5rem' }}>
-          <div className="admin-stat-card">
-            <div className="admin-stat-icon primary">
-              <Icon name="users" size={24} />
-            </div>
-            <div className="admin-stat-value">{summary.total}</div>
-            <div className="admin-stat-label">
-              {isStudentsView ? 'Students in view' : 'Staff/Admin in view'}
+        <SearchBar
+          value={filters.search}
+          onChange={(value) => handleFilterChange('search', value)}
+          placeholder="Search by name, email, username, or student ID..."
+          onAdvancedToggle={() => setShowSearchFilters((prev) => !prev)}
+          advancedOpen={showSearchFilters}
+          alignActions="center"
+        />
+
+        {showSearchFilters && (
+          <div className="admin-users-advanced-panel">
+            <div className="admin-users-advanced-row">
+              <span className="admin-users-advanced-label">Search in:</span>
+              <div className="admin-users-chips">
+                <label className={`admin-users-chip ${searchFields.name ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.name}
+                    onChange={() => toggleSearchField('name')}
+                  />
+                  <span>Name</span>
+                </label>
+                <label className={`admin-users-chip ${searchFields.email ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.email}
+                    onChange={() => toggleSearchField('email')}
+                  />
+                  <span>Email</span>
+                </label>
+                <label className={`admin-users-chip ${searchFields.username ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.username}
+                    onChange={() => toggleSearchField('username')}
+                  />
+                  <span>Username</span>
+                </label>
+                <label className={`admin-users-chip ${searchFields.studentId ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.studentId}
+                    onChange={() => toggleSearchField('studentId')}
+                  />
+                  <span>ID</span>
+                </label>
+                <label className={`admin-users-chip ${searchFields.college ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.college}
+                    onChange={() => toggleSearchField('college')}
+                  />
+                  <span>College</span>
+                </label>
+                <label className={`admin-users-chip ${searchFields.course ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.course}
+                    onChange={() => toggleSearchField('course')}
+                  />
+                  <span>Course</span>
+                </label>
+                <label className={`admin-users-chip ${searchFields.yearLevel ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.yearLevel}
+                    onChange={() => toggleSearchField('yearLevel')}
+                  />
+                  <span>Year</span>
+                </label>
+                <label className={`admin-users-chip ${searchFields.role ? 'is-active' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={searchFields.role}
+                    onChange={() => toggleSearchField('role')}
+                  />
+                  <span>Role</span>
+                </label>
+              </div>
             </div>
           </div>
-          <div className="admin-stat-card">
-            <div className="admin-stat-icon success">
-              <Icon name="users" size={24} />
-            </div>
-            <div className="admin-stat-value">{summary.colleges}</div>
-            <div className="admin-stat-label">Colleges represented</div>
-          </div>
-          <div className="admin-stat-card">
-            <div className="admin-stat-icon warning">
-              <Icon name="users" size={24} />
-            </div>
-            <div className="admin-stat-value">{summary.courses}</div>
-            <div className="admin-stat-label">Courses represented</div>
-          </div>
-        </div>
-      )}
+        )}
 
-      {filteredUsers.length > 0 ? (
-        <div className="admin-table-container">
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <SortableHeader label="USER" sortKey="user" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="CONTACT" sortKey="contact" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="COLLEGE / COURSE" sortKey="course" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="YEAR LEVEL" sortKey="year_level" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                  <SortableHeader label="VERIFIED" sortKey="verified" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                </tr>
-              </thead>
-              <tbody>
-                {sortedUsers.map((u) => (
+        {filteredUsers.length > 0 && (
+          <div className="admin-users-stats-grid admin-users-stats-grid--three">
+            <div className="admin-users-stat-card admin-users-stat-card--static">
+              <div className="admin-users-stat-icon admin-users-stat-icon--total" aria-hidden="true">
+                <Icon name="users" size={20} />
+              </div>
+              <div className="admin-users-stat-value font-mono-tabular">{summary.total}</div>
+              <div className="admin-users-stat-label">
+                {isStudentsView ? 'Students in view' : 'Staff/Admin in view'}
+              </div>
+            </div>
+            <div className="admin-users-stat-card admin-users-stat-card--static">
+              <div className="admin-users-stat-icon admin-users-stat-icon--verified" aria-hidden="true">
+                <Icon name="users" size={20} />
+              </div>
+              <div className="admin-users-stat-value font-mono-tabular">{summary.colleges}</div>
+              <div className="admin-users-stat-label">Colleges represented</div>
+            </div>
+            <div className="admin-users-stat-card admin-users-stat-card--static">
+              <div className="admin-users-stat-icon admin-users-stat-icon--student" aria-hidden="true">
+                <Icon name="users" size={20} />
+              </div>
+              <div className="admin-users-stat-value font-mono-tabular">{summary.courses}</div>
+              <div className="admin-users-stat-label">Courses represented</div>
+            </div>
+          </div>
+        )}
 
-                  <tr key={u.id}>
-                    <td>
-                      <div className="admin-user-cell">
-                        <div className="admin-user-avatar-table">
-                          {getInitials(
-                            `${u.user?.first_name || ''} ${u.user?.last_name || ''}`
-                          )}
-                        </div>
-                        <div>
-                          <div className="admin-user-name">
-                            {u.user?.first_name} {u.user?.last_name}
-                          </div>
-                          <div className="admin-user-id">
-                            {u.student_id || u.user?.username}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="admin-user-contact">
-                        {u.user?.email || 'No email'}
-                      </div>
-                    </td>
-                    <td>
-                      {u.department?.name || u.course?.name ? (
-                        <>
-                          <div className="admin-user-academic">
-                            {u.department?.name || 'Unassigned College'}
-                          </div>
-                          <div className="admin-user-academic-secondary">
-                            {u.course?.name || 'Unassigned Course'}
-                          </div>
-                        </>
-                      ) : (
-                        <span className="admin-user-not-specified">Not specified</span>
-                      )}
-                    </td>
-                    <td className="text-center">
-                      {formatYearLevelNumeric(u.year_level) || (
-                        <span className="admin-user-not-specified">N/A</span>
-                      )}
-                    </td>
-                    <td className="text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleActive(u)}
-                        className={`admin-status-badge-table ${
-                          u.user?.is_active ? 'admin-status-badge-active-table' : 'admin-status-badge-inactive-table'
-                        }`}
-                        title={u.user?.is_active ? "Click to set Inactive" : "Click to set Active"}
-                      >
-                        <Icon name={u.user?.is_active ? "checkCircle" : "clock"} size={13} />
-                        {u.user?.is_active ? 'Active' : 'Inactive'}
-                      </button>
-                    </td>
-                    <td className="text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleVerified(u)}
-                        className={`admin-status-badge-table ${
-                          u.is_verified ? 'admin-status-badge-active-table' : 'admin-status-badge-inactive-table'
-                        }`}
-                        title={u.is_verified ? "Click to revoke verification" : "Click to mark as Verified"}
-                      >
-                        <Icon name={u.is_verified ? "checkCircle" : "xCircle"} size={13} />
-                        {u.is_verified ? 'Verified' : 'Unverified'}
-                      </button>
-                    </td>
+        {filteredUsers.length > 0 ? (
+          <div className="admin-users-table-card">
+            <div className="admin-users-table-scroll">
+              <table className="admin-users-table">
+                <thead>
+                  <tr>
+                    <SortableHeader label="USER" sortKey="user" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="CONTACT" sortKey="contact" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="COLLEGE / COURSE" sortKey="course" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="YEAR LEVEL" sortKey="year_level" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                    <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                    <SortableHeader label="VERIFIED" sortKey="verified" sortConfig={sortConfig} onSort={handleSort} align="center" />
                   </tr>
-
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {sortedUsers.map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        <div className="admin-users-identity">
+                          <div className="admin-users-avatar" aria-hidden="true">
+                            {getInitials(
+                              `${u.user?.first_name || ''} ${u.user?.last_name || ''}`
+                            )}
+                          </div>
+                          <div>
+                            <div className="admin-users-name">
+                              {u.user?.first_name} {u.user?.last_name}
+                            </div>
+                            <div className="admin-users-subtext font-mono-tabular">
+                              {u.student_id || u.user?.username}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="admin-users-subtext">
+                          {u.user?.email || 'No email'}
+                        </div>
+                      </td>
+                      <td>
+                        {u.department?.name || u.course?.name ? (
+                          <>
+                            <div className="admin-users-academic-primary">
+                              {u.department?.name || 'Unassigned College'}
+                            </div>
+                            <div className="admin-users-academic-secondary">
+                              {u.course?.name || 'Unassigned Course'}
+                            </div>
+                          </>
+                        ) : (
+                          <span className="admin-users-muted">Not specified</span>
+                        )}
+                      </td>
+                      <td className="admin-users-cell-center font-mono-tabular">
+                        {formatYearLevelNumeric(u.year_level) || (
+                          <span className="admin-users-muted">N/A</span>
+                        )}
+                      </td>
+                      <td className="admin-users-cell-center">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(u)}
+                          className={`admin-users-badge admin-users-status-btn ${
+                            u.user?.is_active ? 'admin-users-badge--success' : 'admin-users-badge--neutral'
+                          }`}
+                          title={u.user?.is_active ? 'Click to set Inactive' : 'Click to set Active'}
+                        >
+                          <Icon name={u.user?.is_active ? 'checkCircle' : 'clock'} size={13} />
+                          {u.user?.is_active ? 'Active' : 'Inactive'}
+                        </button>
+                      </td>
+                      <td className="admin-users-cell-center">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVerified(u)}
+                          className={`admin-users-badge admin-users-status-btn ${
+                            u.is_verified ? 'admin-users-badge--success' : 'admin-users-badge--warning'
+                          }`}
+                          title={u.is_verified ? 'Click to revoke verification' : 'Click to mark as Verified'}
+                        >
+                          <Icon name={u.is_verified ? 'checkCircle' : 'xCircle'} size={13} />
+                          {u.is_verified ? 'Verified' : 'Unverified'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="admin-card-container admin-empty-state">
-          <Icon name="users" size={48} className="admin-empty-state-icon" />
-          <h5 className="admin-empty-state-title">
-            No {isStudentsView ? 'students' : 'staff/admin users'} found
-          </h5>
-          <p className="admin-empty-state-message">
-            Try adjusting your search or filters to see more results.
-          </p>
-        </div>
-      )}
+        ) : (
+          <div className="admin-users-empty">
+            <div className="admin-users-empty-icon" aria-hidden="true">
+              <Icon name="users" size={28} />
+            </div>
+            <h2 className="admin-users-empty-title">
+              No {isStudentsView ? 'students' : 'staff/admin users'} found
+            </h2>
+            <p className="admin-users-empty-text">
+              Try adjusting your search or filters to see more results.
+            </p>
+          </div>
+        )}
+      </div>
     </Container>
   );
 };

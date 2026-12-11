@@ -1,0 +1,703 @@
+/**
+ * Admin System Stylesheet
+ * Material 3 tonal surface design for ProgramManagementPage, DataExportPage, and MaintenanceFeaturesPage
+ * Scoped strictly under .admin-system-page
+ */
+
+/* ==================== Shared Page Layout ==================== */
+.admin-system-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-bottom: var(--spacing-2xl);
+}
+
+.admin-system-page .app-page-header {
+  margin-bottom: 0;
+}
+
+.admin-system-page .admin-system-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* ==================== Shared Pill Tabs ==================== */
+.admin-system-page .admin-system-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+}
+
+.admin-system-page .admin-system-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 36px;
+  padding: 0.375rem var(--spacing-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition-state), color var(--transition-state), border-color var(--transition-state);
+}
+
+.admin-system-page .admin-system-tab-btn:hover:not(.is-active) {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.admin-system-page .admin-system-tab-btn:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-system-page .admin-system-tab-btn.is-active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+/* ==================== Shared Tonal Card & Form Controls ==================== */
+.admin-system-page .admin-system-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-system-page .admin-system-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-system-card-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  flex-shrink: 0;
+}
+
+.admin-system-page .admin-system-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.admin-system-page .admin-system-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.admin-system-page .admin-system-form-field--full {
+  grid-column: 1 / -1;
+}
+
+.admin-system-page .admin-system-form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-system-page .admin-system-label-note {
+  color: var(--warning-soft-text);
+  font-weight: var(--font-weight-medium);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.admin-system-page .form-control,
+.admin-system-page .form-select {
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  transition: background-color var(--transition-state), border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-system-page .form-control:focus,
+.admin-system-page .form-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  background-color: var(--surface-container-lowest);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-system-page .form-control.is-invalid,
+.admin-system-page .form-select.is-invalid {
+  border-color: var(--danger-color);
+}
+
+.admin-system-page .form-select:disabled,
+.admin-system-page .form-control:disabled {
+  background-color: var(--surface-container);
+  color: var(--on-surface-variant);
+  opacity: 0.85;
+}
+
+.admin-system-page .form-check-input {
+  border-color: var(--outline);
+  cursor: pointer;
+}
+
+.admin-system-page .form-check-input:checked {
+  border-color: var(--primary-color);
+  background-color: var(--primary-color);
+}
+
+.admin-system-page .form-check-input:focus {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-system-page .admin-system-field-error {
+  color: var(--danger-soft-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-system-page .admin-system-error-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: 0.75rem var(--spacing-md);
+  border: 1px solid var(--danger-soft-border);
+  border-radius: var(--radius-lg);
+  background: var(--danger-soft-bg);
+  color: var(--danger-soft-text);
+  font-size: var(--font-size-sm);
+}
+
+.admin-system-page .admin-system-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+/* ==================== Shared Semantic Badges ==================== */
+.admin-system-page .admin-system-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.6875rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.admin-system-page .admin-system-badge--department {
+  border: 1px solid var(--info-soft-border);
+  background: var(--info-soft-bg);
+  color: var(--info-soft-text);
+}
+
+.admin-system-page .admin-system-badge--course {
+  border: 1px solid var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+}
+
+.admin-system-page .admin-system-badge--success {
+  border: 1px solid var(--success-soft-border);
+  background: var(--success-soft-bg);
+  color: var(--success-soft-text);
+}
+
+.admin-system-page .admin-system-badge--neutral {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+
+/* ==================== Shared Data Table Card ==================== */
+.admin-system-page .admin-system-table-card {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  overflow: hidden;
+}
+
+.admin-system-page .admin-system-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-system-page .admin-system-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.admin-system-page .admin-system-table thead th {
+  padding: 0.875rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-system-page .admin-system-table .admin-system-col-actions {
+  text-align: right;
+}
+
+.admin-system-page .admin-system-table thead th.text-center,
+.admin-system-page .admin-system-table .admin-system-cell-center {
+  text-align: center;
+}
+
+.admin-system-page .admin-system-table tbody td {
+  padding: 0.875rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  color: var(--on-surface);
+  vertical-align: middle;
+}
+
+.admin-system-page .admin-system-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-system-page .admin-system-table tbody tr {
+  transition: background-color var(--transition-state);
+}
+
+.admin-system-page .admin-system-table tbody tr:hover {
+  background: var(--surface-container-low);
+}
+
+.admin-system-page .admin-system-cell-name {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-system-cell-code {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-system-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+}
+
+.admin-system-page .admin-system-icon-btn {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0.25rem 0.5rem;
+}
+
+/* ==================== Shared Empty State Card ==================== */
+.admin-system-page .admin-system-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-system-page .admin-system-empty-icon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  margin-bottom: var(--spacing-xs);
+}
+
+.admin-system-page .admin-system-empty-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-system-empty-text {
+  max-width: 440px;
+  margin: 0 0 var(--spacing-xs);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+/* ==================== Program Management: CSV Import ==================== */
+.admin-system-page .admin-programs-import-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.admin-system-page .admin-programs-file-input {
+  max-width: 340px;
+}
+
+.admin-system-page .admin-programs-file-selected {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-system-page .admin-programs-import-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-xs);
+}
+
+.admin-system-page .admin-programs-import-result--success {
+  border: 1px solid var(--success-soft-border);
+  background: var(--success-soft-bg-alt);
+  color: var(--success-soft-text);
+}
+
+.admin-system-page .admin-programs-import-result--error {
+  border: 1px solid var(--danger-soft-border);
+  background: var(--danger-soft-bg);
+  color: var(--danger-soft-text);
+}
+
+.admin-system-page .admin-programs-import-result-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-programs-import-list ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.admin-system-page .admin-programs-import-help {
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-relaxed);
+}
+
+/* ==================== Data Export ==================== */
+.admin-system-page .admin-export-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--primary-soft-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+@keyframes admin-system-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.admin-system-page .admin-export-spinner {
+  animation: admin-system-spin 1s linear infinite;
+}
+
+.admin-system-page .admin-export-info-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-system-page .admin-export-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.admin-system-page .admin-export-checkbox-label input {
+  margin: 0;
+  accent-color: var(--primary-color);
+}
+
+.admin-system-page .admin-export-note {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-system-page .admin-export-warning {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--warning-soft-alt-border);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft-alt-bg);
+  color: var(--warning-soft-text);
+  font-size: var(--font-size-xs);
+}
+
+.admin-system-page .admin-export-stats-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: 1px solid var(--primary-soft-border);
+  border-radius: var(--radius-xl);
+  background: var(--primary-soft-bg);
+}
+
+.admin-system-page .admin-export-stats-label {
+  color: var(--primary-soft-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-system-page .admin-export-stats-value {
+  color: var(--on-surface);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.admin-system-page .admin-export-stats-value--large {
+  font-size: var(--font-size-3xl);
+}
+
+.admin-system-page .admin-export-stats-note {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  margin-top: 0.125rem;
+}
+
+/* Student Data Preview Breakdown */
+.admin-system-page .admin-export-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+.admin-system-page .admin-export-preview-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-export-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.admin-system-page .admin-export-preview-dept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-low);
+}
+
+.admin-system-page .admin-export-preview-dept-header {
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.admin-system-page .admin-export-preview-course {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-lowest);
+}
+
+.admin-system-page .admin-export-preview-course-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.admin-system-page .admin-export-preview-course-title {
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-export-preview-course-meta {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-system-page .admin-export-preview-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.admin-system-page .admin-export-preview-year-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+/* ==================== Maintenance Features ==================== */
+.admin-system-page.admin-maintenance-page .admin-maintenance-form {
+  max-width: 760px;
+}
+
+.admin-system-page .admin-maintenance-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-system-page .admin-maintenance-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: var(--spacing-md) 0;
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+.admin-system-page .admin-maintenance-row:first-child {
+  padding-top: 0;
+}
+
+.admin-system-page .admin-maintenance-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.admin-system-page .admin-maintenance-switch .form-check-label {
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.admin-system-page .admin-maintenance-caption {
+  margin: 0;
+  padding-left: 2.5rem;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.admin-system-page .admin-maintenance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+/* ==================== Responsive Breakpoints ==================== */
+@media (max-width: 992px) {
+  .admin-system-page .admin-system-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-system-page .admin-export-stats-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-system-page .admin-programs-file-input {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 576px) {
+  .admin-system-page .admin-system-card {
+    padding: var(--spacing-md);
+  }
+
+  .admin-system-page .admin-system-table thead th,
+  .admin-system-page .admin-system-table tbody td {
+    padding: 0.6875rem 0.75rem;
+  }
+
+  .admin-system-page .admin-maintenance-caption {
+    padding-left: 0;
+  }
+}

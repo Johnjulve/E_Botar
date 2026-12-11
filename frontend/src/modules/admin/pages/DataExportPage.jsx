@@ -4,14 +4,14 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { Card, Button, LoadingSpinner, Icon } from '../../../components/common';
+import { Button, LoadingSpinner, Icon, PageHeader } from '../../../components/common';
 import { programService, electionService, votingService } from '../../../services';
 import { useAuth } from '../../../hooks/useAuth';
 import { useBranding } from '../../../hooks/useBranding';
 import { formatNumber } from '../../../utils/formatters';
-import './studentExport.css';
-import '../admin.css';
+import '../admin-system.css';
 
 // Reshape the `/voting/results/breakdown/` response into the
 // `studentsByDept` and `votesByCategory` structures the PDF generators
@@ -1407,47 +1407,56 @@ const DataExportPage = () => {
 
   return (
     <Container>
-      <div className="admin-header">
-        <h1>
-          <Icon name="download" size={28} className="admin-icon-primary" />
-          Data Export
-        </h1>
-        <p>Export election results and student data in PDF format.</p>
-      </div>
+      <div className="admin-system-page admin-export-page">
+        <PageHeader
+          title="Data Export"
+          subtitle="Export election results and student data in PDF format."
+          icon={<Icon name="download" size={22} />}
+          actions={
+            <Link to="/admin" className="btn btn-secondary btn-sm">
+              Back to Dashboard
+            </Link>
+          }
+        />
 
-      {/* Tabs */}
-      <div className="admin-filter-tabs" role="group" aria-label="Export categories">
-        <button
-          type="button"
-          onClick={() => setActiveTab('results')}
-          className={`admin-filter-btn ${activeTab === 'results' ? 'active' : ''}`}
-        >
-          <Icon name="trendingUp" size={16} />
-          Election Results
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('students')}
-          className={`admin-filter-btn ${activeTab === 'students' ? 'active' : ''}`}
-        >
-          <Icon name="users" size={16} />
-          Student Data
-        </button>
-      </div>
+        {/* Tabs */}
+        <div className="admin-system-tabs" role="group" aria-label="Export categories">
+          <button
+            type="button"
+            onClick={() => setActiveTab('results')}
+            className={`admin-system-tab-btn ${activeTab === 'results' ? 'is-active' : ''}`}
+            aria-pressed={activeTab === 'results'}
+          >
+            <Icon name="trendingUp" size={15} />
+            <span>Election Results</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('students')}
+            className={`admin-system-tab-btn ${activeTab === 'students' ? 'is-active' : ''}`}
+            aria-pressed={activeTab === 'students'}
+          >
+            <Icon name="users" size={15} />
+            <span>Student Data</span>
+          </button>
+        </div>
 
-      {/* Election Results Tab */}
-      {activeTab === 'results' && (
-        <Card>
-          <div className="admin-export-card-content">
-            <h2 className="admin-export-section-title">
-              Export Election Results
+        {/* Election Results Tab */}
+        {activeTab === 'results' && (
+          <section className="admin-system-card" aria-labelledby="export-results-heading">
+            <h2 id="export-results-heading" className="admin-system-card-title">
+              <span className="admin-system-card-icon" aria-hidden="true">
+                <Icon name="trendingUp" size={16} />
+              </span>
+              <span>Export Election Results</span>
             </h2>
 
-            <div className="admin-export-form-group">
-              <label className="admin-export-label">
+            <div className="admin-system-form-field">
+              <label htmlFor="export-results-election" className="admin-system-form-label">
                 Select Election
               </label>
               <select
+                id="export-results-election"
                 value={selectedElection}
                 onChange={(e) => {
                   const value = e.target.value;
@@ -1460,7 +1469,7 @@ const DataExportPage = () => {
                   }
                 }}
                 disabled={loadingResults}
-                className="admin-export-select"
+                className="form-select"
               >
                 <option value="">Select an election...</option>
                 {elections.map(elec => (
@@ -1469,16 +1478,18 @@ const DataExportPage = () => {
                   </option>
                 ))}
               </select>
+
               {loadingResults && (
                 <div className="admin-export-loading">
-                  <svg className="spinning" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg className="admin-export-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="23 4 23 10 17 10" />
                     <polyline points="1 20 1 14 7 14" />
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                   </svg>
-                  Loading election results...
+                  <span>Loading election results...</span>
                 </div>
               )}
+
               {electionResults && (
                 <div className="admin-export-info-box">
                   <label className="admin-export-checkbox-label">
@@ -1486,25 +1497,27 @@ const DataExportPage = () => {
                       type="checkbox"
                       checked={categorizeVotes}
                       onChange={(e) => setCategorizeVotes(e.target.checked)}
-                      className="admin-export-checkbox"
+                      className="form-check-input"
                     />
-                    <span className="admin-export-checkbox-text">
+                    <span>
                       Categorize vote counts by {election?.election_type === 'department' ? 'course and year level' : 'department, course, and year level'}
                     </span>
                   </label>
                   {election?.election_type === 'department' && (
-                    <div className="admin-export-checkbox-note">
+                    <div className="admin-export-note">
                       Note: For college elections, votes will be categorized by course and year level only.
                     </div>
                   )}
                 </div>
               )}
+
               {error && (
-                <div className="admin-export-error">
-                  {error}
+                <div className="admin-system-error-box" role="alert">
+                  <span>{error}</span>
                   <button
+                    type="button"
                     onClick={() => setError(null)}
-                    className="admin-export-error-dismiss"
+                    className="btn btn-secondary btn-sm"
                   >
                     Dismiss
                   </button>
@@ -1518,11 +1531,11 @@ const DataExportPage = () => {
                   <div className="admin-export-stats-label">
                     Election Statistics
                   </div>
-                  <div className="admin-export-stats-value">
+                  <div className="admin-export-stats-value font-mono-tabular">
                     {formatNumber(statistics?.total_voters || 0)} votes • {electionResults.length} positions
                   </div>
                   {Object.keys(studentsByDept).length > 0 && (
-                    <div className="admin-export-stats-note">
+                    <div className="admin-export-stats-note font-mono-tabular">
                       {Object.values(studentsByDept).reduce((total, courses) => {
                         return total + Object.values(courses).reduce((sum, course) => {
                           // Handle both new structure (yearLevels) and old structure (students)
@@ -1537,34 +1550,38 @@ const DataExportPage = () => {
                     </div>
                   )}
                 </div>
-                <div className="admin-export-actions">
+                <div>
                   <Button
+                    variant="primary"
                     onClick={() => exportElectionResultsToPDF()}
                     disabled={exporting || !electionResults}
-                    className="admin-btn-export"
+                    loading={exporting}
                   >
-                    {exporting ? 'Generating PDF...' : 'Export Results PDF'}
+                    <Icon name="download" size={15} />
+                    <span>{exporting ? 'Generating PDF...' : 'Export Results PDF'}</span>
                   </Button>
                 </div>
               </div>
             )}
-          </div>
-        </Card>
-      )}
+          </section>
+        )}
 
-      {/* Student Data Tab */}
-      {activeTab === 'students' && (
-        <Card>
-          <div className="admin-export-card-content">
-            <h2 className="admin-export-section-title">
-              Export Student Data
+        {/* Student Data Tab */}
+        {activeTab === 'students' && (
+          <section className="admin-system-card" aria-labelledby="export-students-heading">
+            <h2 id="export-students-heading" className="admin-system-card-title">
+              <span className="admin-system-card-icon" aria-hidden="true">
+                <Icon name="users" size={16} />
+              </span>
+              <span>Export Student Data</span>
             </h2>
 
-            <div className="admin-export-form-group">
-              <label className="admin-export-label">
+            <div className="admin-system-form-field">
+              <label htmlFor="export-students-election" className="admin-system-form-label">
                 Select Election (Required)
               </label>
               <select
+                id="export-students-election"
                 value={selectedElectionForStudents}
                 onChange={(e) => {
                   const value = e.target.value;
@@ -1573,7 +1590,7 @@ const DataExportPage = () => {
                     setElectionForStudents(null);
                   }
                 }}
-                className="admin-export-select"
+                className="form-select"
               >
                 <option value="">Select an election...</option>
                 {elections.map(elec => (
@@ -1583,7 +1600,7 @@ const DataExportPage = () => {
                 ))}
               </select>
               {electionForStudents && (
-                <div className="admin-export-checkbox-note" style={{ marginTop: '0.5rem', marginLeft: 0 }}>
+                <div className="admin-export-note">
                   {electionForStudents.election_type === 'department'
                     ? `College Election: ${typeof electionForStudents.allowed_department === 'object' ? electionForStudents.allowed_department.name : 'Selected College'}`
                     : 'University Election: All Students'}
@@ -1591,21 +1608,22 @@ const DataExportPage = () => {
               )}
             </div>
 
-            <div className="admin-export-grid">
-              <div>
-                <label className="admin-export-label">
-                  Colleges
+            <div className="admin-system-form-grid">
+              <div className="admin-system-form-field">
+                <label htmlFor="export-students-department" className="admin-system-form-label">
+                  <span>Colleges</span>
                   {electionForStudents?.election_type === 'department' && (
-                    <span className="admin-export-label-note">
+                    <span className="admin-system-label-note">
                       (Locked by Election)
                     </span>
                   )}
                 </label>
                 <select
+                  id="export-students-department"
                   value={selectedDept}
                   onChange={(e) => setSelectedDept(e.target.value)}
                   disabled={electionForStudents?.election_type === 'department'}
-                  className={`admin-export-select ${electionForStudents?.election_type === 'department' ? 'admin-export-select-locked' : ''}`}
+                  className="form-select"
                 >
                   <option value="">All Colleges</option>
                   {departments.map(dept => (
@@ -1616,15 +1634,16 @@ const DataExportPage = () => {
                 </select>
               </div>
 
-              <div>
-                <label className="admin-export-label">
+              <div className="admin-system-form-field">
+                <label htmlFor="export-students-course" className="admin-system-form-label">
                   Course
                 </label>
                 <select
+                  id="export-students-course"
                   value={selectedCourse}
                   onChange={(e) => setSelectedCourse(e.target.value)}
                   disabled={!selectedDept}
-                  className="admin-export-select"
+                  className="form-select"
                 >
                   <option value="">All Courses</option>
                   {courses.map(course => (
@@ -1640,32 +1659,30 @@ const DataExportPage = () => {
                   specific (department, course) so the scope is narrow and
                   every fetch is audit-logged on the server. */}
             {selectedElectionForStudents && (
-              <div className="admin-export-option-box">
+              <div className="admin-export-info-box">
                 <label className="admin-export-checkbox-label">
                   <input
                     type="checkbox"
                     checked={showStudentNames}
                     onChange={(e) => setShowStudentNames(e.target.checked)}
                     disabled={!selectedDept || !selectedCourse}
-                    className="admin-export-checkbox"
+                    className="form-check-input"
                   />
-                  <span className="admin-export-checkbox-text">
+                  <span>
                     Include student voting status (Name / Section / Voted)
                   </span>
                 </label>
-                <div className="admin-export-option-note">
-                  {(!selectedDept || !selectedCourse) ? (
-                    <div className="admin-export-option-warning">
-                      Select a specific College and Course above to enable this option. Names are only available for one course at a time.
-                    </div>
-                  ) : showStudentNames ? (
-                    <div className="admin-export-option-warning">
-                      Adds a per-year-level table (Name, Section, Vote Status) to the exported PDF. Each access is recorded in the system activity log.
-                      {loadingRoster && ' Loading roster…'}
-                      {studentRoster && !loadingRoster && ` ${studentRoster.students?.length || 0} student(s) loaded.`}
-                    </div>
-                  ) : null}
-                </div>
+                {(!selectedDept || !selectedCourse) ? (
+                  <div className="admin-export-warning">
+                    Select a specific College and Course above to enable this option. Names are only available for one course at a time.
+                  </div>
+                ) : showStudentNames ? (
+                  <div className="admin-export-warning">
+                    Adds a per-year-level table (Name, Section, Vote Status) to the exported PDF. Each access is recorded in the system activity log.
+                    {loadingRoster && ' Loading roster…'}
+                    {studentRoster && !loadingRoster && ` ${studentRoster.students?.length || 0} student(s) loaded.`}
+                  </div>
+                ) : null}
               </div>
             )}
 
@@ -1674,12 +1691,13 @@ const DataExportPage = () => {
                 <div className="admin-export-stats-label">
                   Total Students
                 </div>
-                <div className="admin-export-stats-value-large">
+                <div className="admin-export-stats-value admin-export-stats-value--large font-mono-tabular">
                   {totalStudentsCount}
                 </div>
               </div>
-              <div className="admin-export-actions">
+              <div>
                 <Button
+                  variant="primary"
                   onClick={() => {
                     if (!selectedElectionForStudents) {
                       alert('Please select an election first.');
@@ -1698,20 +1716,21 @@ const DataExportPage = () => {
                     exportStudentDataToPDF();
                   }}
                   disabled={exporting || !selectedElectionForStudents || loadingRoster}
-                  className="admin-btn-export"
+                  loading={exporting}
                 >
-                  {exporting ? 'Generating PDF...' : loadingRoster ? 'Loading roster…' : 'Export to PDF'}
+                  <Icon name="download" size={15} />
+                  <span>{exporting ? 'Generating PDF...' : loadingRoster ? 'Loading roster…' : 'Export to PDF'}</span>
                 </Button>
               </div>
             </div>
 
             {/* Preview — aggregated counts only, no individual data. */}
             {Object.keys(filteredStudentsByDept).length > 0 && (
-              <div>
+              <div className="admin-export-preview">
                 <h3 className="admin-export-preview-title">
                   Preview
                 </h3>
-                <div className="admin-export-preview-container">
+                <div className="admin-export-preview-list">
                   {Object.keys(filteredStudentsByDept).sort().map(deptName => (
                     <div key={deptName} className="admin-export-preview-dept">
                       <div className="admin-export-preview-dept-header">
@@ -1727,18 +1746,23 @@ const DataExportPage = () => {
                           const courseVoted = Object.values(yearLevels).reduce((sum, yl) => sum + (yl.voted_count || 0), 0);
                           return (
                             <div key={courseName} className="admin-export-preview-course">
-                              <div className="admin-export-preview-course-title">
-                                {courseName} ({courseData.code || 'N/A'}) — {courseTotal} student{courseTotal !== 1 ? 's' : ''}, {courseVoted} voted
+                              <div className="admin-export-preview-course-header">
+                                <div className="admin-export-preview-course-title">
+                                  {courseName} ({courseData.code || 'N/A'})
+                                </div>
+                                <div className="admin-export-preview-course-meta font-mono-tabular">
+                                  {courseTotal} student{courseTotal !== 1 ? 's' : ''} • {courseVoted} voted
+                                </div>
                               </div>
-                              <div className="admin-export-preview-course-info">
+                              <div className="admin-export-preview-years">
                                 {Object.keys(yearLevels).sort().map(yearLevel => {
                                   const yl = yearLevels[yearLevel];
                                   const count = yl.count || 0;
                                   const voted = yl.voted_count || 0;
                                   const notVoted = yl.not_voted_count != null ? yl.not_voted_count : Math.max(0, count - voted);
                                   return (
-                                    <div key={yearLevel} className="admin-export-preview-year-level">
-                                      {yearLevel}: {count} student{count !== 1 ? 's' : ''} — {voted} voted, {notVoted} not voted
+                                    <div key={yearLevel} className="admin-export-preview-year-chip font-mono-tabular">
+                                      <strong>{yearLevel}:</strong> {count} ({voted} voted, {notVoted} not voted)
                                     </div>
                                   );
                                 })}
@@ -1751,9 +1775,9 @@ const DataExportPage = () => {
                 </div>
               </div>
             )}
-          </div>
-        </Card>
-      )}
+          </section>
+        )}
+      </div>
     </Container>
   );
 };

@@ -4,12 +4,13 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner, Icon } from '../../../components/common';
+import { LoadingSpinner, Icon, PageHeader } from '../../../components/common';
 import { programService } from '../../../services';
 import { useTableSort } from '../../../hooks/useTableSort';
 import { SortableHeader } from '../../../components/common/SortableHeader';
-import '../admin.css';
+import '../admin-system.css';
 
 const ProgramManagementPage = () => {
   const [programs, setPrograms] = useState([]);
@@ -351,365 +352,392 @@ const ProgramManagementPage = () => {
 
 
   return (
-
     <Container>
-      {/* Header */}
-      <div className="admin-header">
-        <div className="admin-header-layout">
-          <div>
-            <h1>
-              <Icon name="building" size={28} className="admin-icon-primary" />
-              Program Management
-            </h1>
-            <p>Manage colleges and courses</p>
-          </div>
-          <div className="admin-header-actions-right">
-            <button
-              type="button"
-              onClick={() => handleExport(filter !== 'all' ? filter : null)}
-              className="admin-btn secondary"
-            >
-              <Icon name="download" size={16} />
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowForm(!showForm)}
-              className="admin-btn primary"
-            >
-              <Icon name={showForm ? 'x' : 'plus'} size={16} />
-              {showForm ? 'Cancel' : 'Add Program'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Import Section */}
-      <div className="admin-import-section">
-        <h5 className="admin-import-header">
-          <Icon name="upload" size={20} className="admin-icon-primary" />
-          Import from CSV
-        </h5>
-        <div className="admin-import-controls">
-          <input
-            id="csv-file-input"
-            type="file"
-            accept=".csv"
-            onChange={(e) => setImportFile(e.target.files[0])}
-            className="admin-file-input"
-          />
-          <button
-            onClick={handleImport}
-            disabled={!importFile || importLoading}
-            className="admin-btn admin-btn-import"
-          >
-            {importLoading ? 'Importing...' : 'Import CSV'}
-          </button>
-          {importFile && (
-            <span className="admin-file-selected">
-              Selected: {importFile.name}
-            </span>
-          )}
-        </div>
-        {importResult && (
-          <div className={`admin-import-result ${importResult.errors?.length > 0 ? 'admin-import-result-error' : 'admin-import-result-success'}`}>
-            <div className={`admin-import-result-title ${importResult.errors?.length > 0 ? 'admin-import-result-title-error' : 'admin-import-result-title-success'}`}>
-              {importResult.message}
+      <div className="admin-system-page admin-programs-page">
+        <PageHeader
+          title="Program Management"
+          subtitle="Manage colleges, departments, and academic courses."
+          icon={<Icon name="building" size={22} />}
+          actions={
+            <div className="admin-system-header-actions">
+              <Link to="/admin" className="btn btn-secondary btn-sm">
+                Back to Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={() => handleExport(filter !== 'all' ? filter : null)}
+                className="btn btn-secondary btn-sm"
+              >
+                <Icon name="download" size={15} />
+                <span>Export CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(!showForm)}
+                className="btn btn-primary btn-sm"
+              >
+                <Icon name={showForm ? 'x' : 'plus'} size={15} />
+                <span>{showForm ? 'Cancel' : 'Add Program'}</span>
+              </button>
             </div>
-            {importResult.created && importResult.created.length > 0 && (
-              <div className="admin-import-result-list">
-                <strong>Created ({importResult.created.length}):</strong>
-                <ul>
-                  {importResult.created.map((item, idx) => (
-                    <li key={idx}>{item.name} ({item.code})</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {importResult.updated && importResult.updated.length > 0 && (
-              <div className="admin-import-result-list">
-                <strong>Updated ({importResult.updated.length}):</strong>
-                <ul>
-                  {importResult.updated.map((item, idx) => (
-                    <li key={idx}>{item.name} ({item.code})</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {/* Fallback for old format */}
-            {importResult.imported && importResult.imported.length > 0 && 
-             !importResult.created && !importResult.updated && (
-              <div className="admin-import-result-list">
-                <strong>Imported ({importResult.imported.length}):</strong>
-                <ul>
-                  {importResult.imported.map((item, idx) => (
-                    <li key={idx}>{item.name} ({item.code})</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {importResult.errors && importResult.errors.length > 0 && (
-              <div className="admin-import-result-list">
-                <strong>Errors ({importResult.errors.length}):</strong>
-                <ul>
-                  {importResult.errors.map((err, idx) => (
-                    <li key={idx}>Row {err.row}: {err.error}</li>
-                  ))}
-                </ul>
-              </div>
+          }
+        />
+
+        {/* Import Section */}
+        <section className="admin-system-card" aria-labelledby="programs-import-heading">
+          <h2 id="programs-import-heading" className="admin-system-card-title">
+            <span className="admin-system-card-icon" aria-hidden="true">
+              <Icon name="upload" size={16} />
+            </span>
+            <span>Import from CSV</span>
+          </h2>
+          <div className="admin-programs-import-controls">
+            <input
+              id="csv-file-input"
+              type="file"
+              accept=".csv"
+              aria-label="Choose CSV file to import programs"
+              onChange={(e) => setImportFile(e.target.files[0])}
+              className="form-control form-control-sm admin-programs-file-input"
+            />
+            <button
+              type="button"
+              onClick={handleImport}
+              disabled={!importFile || importLoading}
+              className="btn btn-primary btn-sm"
+            >
+              <Icon name="upload" size={15} />
+              <span>{importLoading ? 'Importing...' : 'Import CSV'}</span>
+            </button>
+            {importFile && (
+              <span className="admin-programs-file-selected">
+                Selected: {importFile.name}
+              </span>
             )}
           </div>
-        )}
-        <div className="admin-import-help">
-          <strong>CSV Format:</strong> name, code, program_type, department_code<br/>
-          <strong>Note:</strong> program_type must be "department" or "course".<br/>
-          For <em>course</em> rows, provide a valid <code>department_code</code> that matches an existing department's code (e.g. <code>CCIS</code>).<br/>
-          <strong>Note:</strong> CSV files must use <code>department_code</code> column to link courses to departments.<br/>
-          <strong>Import Behavior:</strong> Existing programs (matching code and program_type) will be updated/overwritten.
-        </div>
-      </div>
-
-      {/* Form */}
-      {showForm && (
-        <div className="admin-form-section">
-          <h5 className="admin-form-title">
-            {editingProgram ? 'Edit Program' : 'Add New Program'}
-          </h5>
-          <form onSubmit={handleSubmit}>
-            <div className="admin-form-grid">
-              <div>
-                <label className="admin-form-label">
-                  Name *
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  required
-                  className={`admin-form-input ${errors.name ? 'admin-form-input-error' : ''}`}
-                />
-                {errors.name && (
-                  <div className="admin-form-error">
-                    {errors.name}
-                  </div>
-                )}
+          {importResult && (
+            <div
+              className={`admin-programs-import-result ${
+                importResult.errors?.length > 0
+                  ? 'admin-programs-import-result--error'
+                  : 'admin-programs-import-result--success'
+              }`}
+              role="status"
+            >
+              <div className="admin-programs-import-result-title">
+                {importResult.message}
               </div>
+              {importResult.created && importResult.created.length > 0 && (
+                <div className="admin-programs-import-list">
+                  <strong>Created (<span className="font-mono-tabular">{importResult.created.length}</span>):</strong>
+                  <ul>
+                    {importResult.created.map((item, idx) => (
+                      <li key={idx}>{item.name} ({item.code})</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {importResult.updated && importResult.updated.length > 0 && (
+                <div className="admin-programs-import-list">
+                  <strong>Updated (<span className="font-mono-tabular">{importResult.updated.length}</span>):</strong>
+                  <ul>
+                    {importResult.updated.map((item, idx) => (
+                      <li key={idx}>{item.name} ({item.code})</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {/* Fallback for old format */}
+              {importResult.imported && importResult.imported.length > 0 &&
+               !importResult.created && !importResult.updated && (
+                <div className="admin-programs-import-list">
+                  <strong>Imported (<span className="font-mono-tabular">{importResult.imported.length}</span>):</strong>
+                  <ul>
+                    {importResult.imported.map((item, idx) => (
+                      <li key={idx}>{item.name} ({item.code})</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {importResult.errors && importResult.errors.length > 0 && (
+                <div className="admin-programs-import-list">
+                  <strong>Errors (<span className="font-mono-tabular">{importResult.errors.length}</span>):</strong>
+                  <ul>
+                    {importResult.errors.map((err, idx) => (
+                      <li key={idx}>Row {err.row}: {err.error}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="admin-programs-import-help">
+            <strong>CSV Format:</strong> name, code, program_type, department_code<br />
+            <strong>Note:</strong> program_type must be &quot;department&quot; or &quot;course&quot;.<br />
+            For <em>course</em> rows, provide a valid <code>department_code</code> that matches an existing department&apos;s code (e.g. <code>CCIS</code>).<br />
+            <strong>Note:</strong> CSV files must use <code>department_code</code> column to link courses to departments.<br />
+            <strong>Import Behavior:</strong> Existing programs (matching code and program_type) will be updated/overwritten.
+          </div>
+        </section>
 
-              <div>
-                <label className="admin-form-label">
-                  Code *
-                </label>
-                <input
-                  type="text"
-                  name="code"
-                  value={formData.code}
-                  onChange={handleInputChange}
-                  required
-                  className={`admin-form-input ${errors.code ? 'admin-form-input-error' : ''}`}
-                />
-                {errors.code && (
-                  <div className="admin-form-error">
-                    {errors.code}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="admin-form-label">
-                  Program Type *
-                </label>
-                <select
-                  name="program_type"
-                  value={formData.program_type}
-                  onChange={handleInputChange}
-                  required
-                  className="admin-form-input"
-                >
-                  <option value="department">College</option>
-                  <option value="course">Course</option>
-                </select>
-              </div>
-
-              {formData.program_type === 'course' && (
-                <div>
-                  <label className="admin-form-label">
-                    Department *
+        {/* Form */}
+        {showForm && (
+          <section className="admin-system-card" aria-labelledby="programs-form-heading">
+            <h2 id="programs-form-heading" className="admin-system-card-title">
+              {editingProgram ? 'Edit Program' : 'Add New Program'}
+            </h2>
+            <form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
+              <div className="admin-system-form-grid">
+                <div className="admin-system-form-field">
+                  <label htmlFor="program-name" className="admin-system-form-label">
+                    Name *
                   </label>
-                  <select
-                    name="department_code"
-                    value={formData.department_code || ''}
+                  <input
+                    id="program-name"
+                    type="text"
+                    name="name"
+                    value={formData.name}
                     onChange={handleInputChange}
                     required
-                    className={`admin-form-input ${errors.department_code ? 'admin-form-input-error' : ''}`}
-                  >
-                    <option value="">Select Department</option>
-                    {departments.map(dept => (
-                      <option key={dept.code} value={dept.code}>
-                        {dept.name} ({dept.code})
-                      </option>
-                    ))}
-                  </select>
-                  {errors.department_code && (
-                    <div className="admin-form-error">
-                      {errors.department_code}
+                    className={`form-control ${errors.name ? 'is-invalid' : ''}`}
+                  />
+                  {errors.name && (
+                    <div className="admin-system-field-error">
+                      {errors.name}
                     </div>
                   )}
                 </div>
+
+                <div className="admin-system-form-field">
+                  <label htmlFor="program-code" className="admin-system-form-label">
+                    Code *
+                  </label>
+                  <input
+                    id="program-code"
+                    type="text"
+                    name="code"
+                    value={formData.code}
+                    onChange={handleInputChange}
+                    required
+                    className={`form-control font-mono-tabular ${errors.code ? 'is-invalid' : ''}`}
+                  />
+                  {errors.code && (
+                    <div className="admin-system-field-error">
+                      {errors.code}
+                    </div>
+                  )}
+                </div>
+
+                <div className="admin-system-form-field">
+                  <label htmlFor="program-type" className="admin-system-form-label">
+                    Program Type *
+                  </label>
+                  <select
+                    id="program-type"
+                    name="program_type"
+                    value={formData.program_type}
+                    onChange={handleInputChange}
+                    required
+                    className="form-select"
+                  >
+                    <option value="department">College</option>
+                    <option value="course">Course</option>
+                  </select>
+                </div>
+
+                {formData.program_type === 'course' && (
+                  <div className="admin-system-form-field">
+                    <label htmlFor="program-department" className="admin-system-form-label">
+                      Department *
+                    </label>
+                    <select
+                      id="program-department"
+                      name="department_code"
+                      value={formData.department_code || ''}
+                      onChange={handleInputChange}
+                      required
+                      className={`form-select ${errors.department_code ? 'is-invalid' : ''}`}
+                    >
+                      <option value="">Select Department</option>
+                      {departments.map(dept => (
+                        <option key={dept.code} value={dept.code}>
+                          {dept.name} ({dept.code})
+                        </option>
+                      ))}
+                    </select>
+                    {errors.department_code && (
+                      <div className="admin-system-field-error">
+                        {errors.department_code}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="admin-system-form-field admin-system-form-field--full">
+                  <label htmlFor="program-description" className="admin-system-form-label">
+                    Description
+                  </label>
+                  <textarea
+                    id="program-description"
+                    name="description"
+                    value={formData.description}
+                    onChange={handleInputChange}
+                    rows="3"
+                    className="form-control"
+                  />
+                </div>
+
+                <div className="admin-system-form-field admin-system-form-field--full">
+                  <div className="form-check">
+                    <input
+                      type="checkbox"
+                      name="is_active"
+                      checked={formData.is_active}
+                      onChange={handleInputChange}
+                      id="is_active"
+                      className="form-check-input"
+                    />
+                    <label htmlFor="is_active" className="form-check-label">
+                      Active
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {errors.general && (
+                <div className="admin-system-error-box" role="alert">
+                  <span>{errors.general}</span>
+                </div>
               )}
 
-              <div>
-                <label className="admin-form-label">
-                  Description
-                </label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  rows="3"
-                  className="admin-form-textarea"
-                />
+              <div className="admin-system-form-actions">
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={saving}
+                >
+                  <Icon name="check" size={15} />
+                  <span>{saving ? (editingProgram ? 'Updating...' : 'Creating...') : (editingProgram ? 'Update' : 'Create')}</span>
+                </button>
               </div>
+            </form>
+          </section>
+        )}
 
-              <div className="admin-form-checkbox-group">
-                <input
-                  type="checkbox"
-                  name="is_active"
-                  checked={formData.is_active}
-                  onChange={handleInputChange}
-                  id="is_active"
-                />
-                <label htmlFor="is_active" className="admin-form-checkbox-label">
-                  Active
-                </label>
-              </div>
-            </div>
-
-            {errors.general && (
-              <div className="admin-form-error-box">
-                {errors.general}
-              </div>
-            )}
-
-            <div className="admin-form-buttons">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="admin-btn secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="admin-btn primary"
-                disabled={saving}
-              >
-                <Icon name="check" size={16} />
-                {saving ? (editingProgram ? 'Updating...' : 'Creating...') : (editingProgram ? 'Update' : 'Create')}
-              </button>
-            </div>
-          </form>
+        {/* Filter Tabs */}
+        <div className="admin-system-tabs" role="group" aria-label="Filter programs">
+          {filterButtons.map(btn => (
+            <button
+              key={btn.key}
+              type="button"
+              onClick={() => setFilter(btn.key)}
+              className={`admin-system-tab-btn ${filter === btn.key ? 'is-active' : ''}`}
+              aria-pressed={filter === btn.key}
+            >
+              <Icon name={btn.icon} size={15} />
+              <span>{btn.label}</span>
+            </button>
+          ))}
         </div>
-      )}
 
-      {/* Filter Tabs */}
-      <div className="admin-filter-tabs" role="group" aria-label="Filter programs">
-        {filterButtons.map(btn => (
-          <button
-            key={btn.key}
-            type="button"
-            onClick={() => setFilter(btn.key)}
-            className={`admin-filter-btn ${filter === btn.key ? 'active' : ''}`}
-          >
-            <Icon name={btn.icon} size={16} />
-            {btn.label}
-          </button>
-        ))}
+        {/* Programs Table */}
+        {programs.length > 0 ? (
+          <div className="admin-system-table-card">
+            <div className="admin-system-table-scroll">
+              <table className="admin-system-table">
+                <thead>
+                  <tr>
+                    <SortableHeader label="NAME" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="CODE" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="TYPE" sortKey="type" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="COLLEGES" sortKey="colleges" sortConfig={sortConfig} onSort={handleSort} />
+                    <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                    <th className="admin-system-col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedPrograms.map(program => (
+                    <tr key={program.id}>
+                      <td className="admin-system-cell-name">
+                        {program.name}
+                      </td>
+                      <td className="admin-system-cell-code font-mono-tabular">
+                        {program.code}
+                      </td>
+                      <td>
+                        <span className={`admin-system-badge ${
+                          program.program_type === 'department' ? 'admin-system-badge--department' : 'admin-system-badge--course'
+                        }`}>
+                          {typeLabels[program.program_type] || program.program_type}
+                        </span>
+                      </td>
+                      <td className="admin-system-cell-code">
+                        {program.department_name || '-'}
+                      </td>
+                      <td className="admin-system-cell-center">
+                        <span className={`admin-system-badge ${
+                          program.is_active ? 'admin-system-badge--success' : 'admin-system-badge--neutral'
+                        }`}>
+                          {program.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="admin-system-col-actions">
+                        <div className="admin-system-row-actions">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(program)}
+                            className="btn btn-secondary btn-sm admin-system-icon-btn"
+                            title="Edit Program"
+                            aria-label={`Edit ${program.name}`}
+                          >
+                            <Icon name="edit" size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(program.id)}
+                            className="btn btn-destructive-soft btn-sm admin-system-icon-btn"
+                            title="Delete Program"
+                            aria-label={`Delete ${program.name}`}
+                          >
+                            <Icon name="trash" size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <div className="admin-system-empty">
+            <div className="admin-system-empty-icon" aria-hidden="true">
+              <Icon name="building" size={28} />
+            </div>
+            <h2 className="admin-system-empty-title">
+              No Programs Found
+            </h2>
+            <p className="admin-system-empty-text">
+              {filter !== 'all' ? `No ${filter}s found.` : 'Get started by adding your first program.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              className="btn btn-primary btn-sm"
+            >
+              <Icon name="plus" size={15} />
+              <span>Add Program</span>
+            </button>
+          </div>
+        )}
       </div>
-
-
-      {/* Programs Table */}
-      {programs.length > 0 ? (
-
-
-        <div className="admin-table-container">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <SortableHeader label="NAME" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                <SortableHeader label="CODE" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
-                <SortableHeader label="TYPE" sortKey="type" sortConfig={sortConfig} onSort={handleSort} />
-                <SortableHeader label="COLLEGES" sortKey="colleges" sortConfig={sortConfig} onSort={handleSort} />
-                <SortableHeader label="STATUS" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                <th className="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sortedPrograms.map(program => (
-
-                <tr key={program.id}>
-                  <td className="admin-table-cell-name">
-                    {program.name}
-                  </td>
-                  <td className="admin-table-cell-code">
-                    {program.code}
-                  </td>
-                  <td className="admin-table-cell-type">
-                    <span className={`admin-program-type-badge ${
-                      program.program_type === 'department' ? 'admin-program-type-department' : 'admin-program-type-course'
-                    }`}>
-                      {typeLabels[program.program_type] || program.program_type}
-                    </span>
-                  </td>
-                  <td className="admin-table-cell-code">
-                    {program.department_name || '-'}
-                  </td>
-                  <td className="admin-table-cell-status">
-                    <span className={`admin-status-badge-table ${
-                      program.is_active ? 'admin-status-badge-active-table' : 'admin-status-badge-inactive-table'
-                    }`}>
-                      {program.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td className="admin-table-actions">
-                    <div className="admin-table-action-buttons">
-                      <button
-                        onClick={() => handleEdit(program)}
-                        className="admin-btn secondary admin-btn-small"
-                      >
-                        <Icon name="edit" size={14} />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(program.id)}
-                        className="admin-btn secondary admin-btn-danger-small"
-                      >
-                        <Icon name="trash" size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="admin-card-container admin-empty-state">
-          <Icon name="building" size={48} className="admin-empty-state-icon" />
-          <h5 className="admin-empty-state-title">
-            No Programs Found
-          </h5>
-          <p className="admin-empty-state-message" style={{ marginBottom: '1.5rem' }}>
-            {filter !== 'all' ? `No ${filter}s found.` : 'Get started by adding your first program.'}
-          </p>
-          <button
-            onClick={() => setShowForm(true)}
-            className="admin-btn primary"
-          >
-            <Icon name="plus" size={16} />
-            Add Program
-          </button>
-        </div>
-      )}
     </Container>
   );
 };
