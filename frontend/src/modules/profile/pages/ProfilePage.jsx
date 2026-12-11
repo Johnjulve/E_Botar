@@ -6,12 +6,19 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner } from '../../../components/common';
+import { Icon, LoadingSpinner } from '../../../components/common';
 import { authService } from '../../../services';
 import { useAuth } from '../../../hooks/useAuth';
 import { formatDate } from '../../../utils/formatters';
 import { getFullName, getInitials, formatYearLevelNumeric } from '../../../utils/helpers';
 import '../profile.css';
+
+const ProfileDetail = ({ label, children }) => (
+  <div className="profile-info-item">
+    <dt className="profile-info-label">{label}</dt>
+    <dd className="profile-info-value">{children}</dd>
+  </div>
+);
 
 const ProfilePage = () => {
   const { user: authUser } = useAuth();
@@ -130,24 +137,15 @@ const ProfilePage = () => {
     return <LoadingSpinner fullScreen text="Loading profile..." />;
   }
 
-  return (
-    <div className="profile-page">
-      <Container>
-        {/* Header */}
-        <div className="profile-header">
-          <h1 className="profile-title">My Profile</h1>
-          <Link to="/profile/edit" className="edit-profile-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-            Edit Profile
-          </Link>
-        </div>
+  const displayName = getFullName(user, profile);
+  const avatarInitials = getInitials(displayName || user?.username || authUser?.user?.username);
 
+  return (
+    <div className="profile-page account-profile">
+      <Container>
         <div className="profile-content">
           {/* Profile Card */}
-          <div className="profile-card">
+          <section className="profile-card" aria-labelledby="profile-name">
             <div className="profile-avatar-section">
               {(profile?.avatar_url || profile?.avatar) && !avatarLoadFailed ? (
                 <img
@@ -158,14 +156,14 @@ const ProfilePage = () => {
                 />
               ) : (
                 <div className="profile-avatar-placeholder">
-                  {getInitials(getFullName(user, profile))}
+                  {avatarInitials || <Icon name="user" size={24} />}
                 </div>
               )}
               
               <div className="profile-name-section">
-                <h2 className="profile-name">
-                  {getFullName(user, profile)}
-                </h2>
+                <h1 className="profile-name" id="profile-name">
+                  {displayName || 'My Profile'}
+                </h1>
                 {user?.username && (
                   <p className="profile-username">@{user.username}</p>
                 )}
@@ -177,135 +175,93 @@ const ProfilePage = () => {
                   )}
                   {profile?.is_verified && (
                     <span className="profile-badge verified">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <polyline points="20 6 9 17 4 12"/>
-                      </svg>
+                      <Icon name="check" size={14} />
                       Verified
                     </span>
                   )}
                 </div>
               </div>
+
+              <Link to="/profile/edit" className="profile-edit-summary account-profile-button">
+                <Icon name="edit" size={16} />
+                Edit Profile
+              </Link>
             </div>
 
-            <div className="profile-info-grid">
+            <dl className="profile-info-grid">
               {user?.username && (
-                <div className="profile-info-item">
-                  <span className="profile-info-label">Username</span>
-                  <span className="profile-info-value">@{user.username}</span>
-                </div>
+                <ProfileDetail label="Username">@{user.username}</ProfileDetail>
               )}
-              <div className="profile-info-item">
-                <span className="profile-info-label">Email</span>
-                <span className="profile-info-value">{user?.email}</span>
-              </div>
-              <div className="profile-info-item">
-                <span className="profile-info-label">Student ID</span>
-                <span className="profile-info-value">{profile?.student_id || 'N/A'}</span>
-              </div>
-              <div className="profile-info-item">
-                <span className="profile-info-label">Member Since</span>
-                <span className="profile-info-value">{formatDate(user?.date_joined, 'date')}</span>
-              </div>
-            </div>
-          </div>
+              <ProfileDetail label="Email">{user?.email}</ProfileDetail>
+              <ProfileDetail label="Student ID">{profile?.student_id || 'N/A'}</ProfileDetail>
+              <ProfileDetail label="Member Since">{formatDate(user?.date_joined, 'date')}</ProfileDetail>
+            </dl>
+          </section>
 
-          {/* Academic Information - Only show if user has academic info or is not admin */}
-          {(profile?.student_id ||
-            profile?.department ||
-            profile?.course ||
-            profile?.year_level ||
-            (profile?.section && String(profile.section).trim() !== '') ||
-            !isAdmin) && (
-          <div className="profile-section">
-            <h3 className="profile-section-title">Academic Information</h3>
-            <div className="profile-info-grid">
-                {profile?.student_id && (
-              <div className="profile-info-item">
-                <span className="profile-info-label">Student ID</span>
-                    <span className="profile-info-value">{profile.student_id}</span>
-              </div>
-                )}
-                {profile?.year_level && String(profile.year_level).trim() !== '' && (
-              <div className="profile-info-item">
-                <span className="profile-info-label">Year Level</span>
-                    <span className="profile-info-value">
+          <div className="account-profile-details">
+            {/* Academic Information - Only show if user has academic info or is not admin */}
+            {(profile?.student_id ||
+              profile?.department ||
+              profile?.course ||
+              profile?.year_level ||
+              (profile?.section && String(profile.section).trim() !== '') ||
+              !isAdmin) && (
+              <section className="profile-section" aria-labelledby="profile-academic-heading">
+                <h2 className="profile-section-title" id="profile-academic-heading">Academic Information</h2>
+                <dl className="profile-info-grid">
+                  {profile?.student_id && <ProfileDetail label="Student ID">{profile.student_id}</ProfileDetail>}
+                  {profile?.year_level && String(profile.year_level).trim() !== '' && (
+                    <ProfileDetail label="Year Level">
                       {formatYearLevelNumeric(profile.year_level) || profile.year_level}
-                    </span>
-              </div>
-                )}
-                {profile?.department && (
-              <div className="profile-info-item">
-                <span className="profile-info-label">College</span>
-                    <span className="profile-info-value">{profile.department.name}</span>
-              </div>
-                )}
-                {profile?.course && (
-              <div className="profile-info-item">
-                <span className="profile-info-label">Course</span>
-                    <span className="profile-info-value">{profile.course.name}</span>
-                  </div>
-                )}
-                {profile?.section && String(profile.section).trim() !== '' && (
-              <div className="profile-info-item">
-                <span className="profile-info-label">Section</span>
-                    <span className="profile-info-value">{profile.section}</span>
-              </div>
-                )}
+                    </ProfileDetail>
+                  )}
+                  {profile?.department && <ProfileDetail label="College">{profile.department.name}</ProfileDetail>}
+                  {profile?.course && <ProfileDetail label="Course">{profile.course.name}</ProfileDetail>}
+                  {profile?.section && String(profile.section).trim() !== '' && (
+                    <ProfileDetail label="Section">{profile.section}</ProfileDetail>
+                  )}
+                </dl>
                 {isAdmin &&
                   !profile?.student_id &&
                   !profile?.department &&
                   !profile?.course &&
                   !profile?.year_level &&
                   !(profile?.section && String(profile.section).trim() !== '') && (
-                  <div className="profile-info-item grid-full-width">
-                    <span className="profile-info-value muted-italic">
-                      No academic information provided (optional for administrators)
-                    </span>
-                  </div>
+                  <p className="profile-info-value muted-italic">
+                    No academic information provided (optional for administrators)
+                  </p>
                 )}
-              </div>
-            </div>
-          )}
+              </section>
+            )}
 
-          {/* Personal Information */}
-          <div className="profile-section">
-            <h3 className="profile-section-title">Personal Information</h3>
-            <div className="profile-info-grid">
-              <div className="profile-info-item">
-                <span className="profile-info-label">First Name</span>
-                <span className="profile-info-value">{user?.first_name || '—'}</span>
-              </div>
-              <div className="profile-info-item">
-                <span className="profile-info-label">Middle Name</span>
-                <span className="profile-info-value">{(profile?.middle_name && profile.middle_name.trim()) ? profile.middle_name : '—'}</span>
-              </div>
-              <div className="profile-info-item">
-                <span className="profile-info-label">Last Name</span>
-                <span className="profile-info-value">{user?.last_name || '—'}</span>
-              </div>
-              <div className="profile-info-item">
-                <span className="profile-info-label">Email Address</span>
-                <span className="profile-info-value">{user?.email}</span>
-              </div>
-            </div>
+            <section className="profile-section" aria-labelledby="profile-personal-heading">
+              <h2 className="profile-section-title" id="profile-personal-heading">Personal Information</h2>
+              <dl className="profile-info-grid">
+                <ProfileDetail label="First Name">{user?.first_name || '—'}</ProfileDetail>
+                <ProfileDetail label="Middle Name">
+                  {(profile?.middle_name && profile.middle_name.trim()) ? profile.middle_name : '—'}
+                </ProfileDetail>
+                <ProfileDetail label="Last Name">{user?.last_name || '—'}</ProfileDetail>
+                <ProfileDetail label="Email Address">{user?.email}</ProfileDetail>
+              </dl>
+            </section>
           </div>
 
           {/* Change Password Section */}
-          <div className="profile-section">
+          <section className="profile-section" aria-labelledby="profile-security-heading">
             <div className="profile-password-header">
               <div className="profile-password-header-text">
-                <h3 className="profile-section-title profile-mb-small">Change Password</h3>
+                <h2 className="profile-section-title" id="profile-security-heading">Change Password</h2>
                 {!showChangePassword && (
                   <p className="profile-password-subtitle">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    </svg>
+                    <Icon name="shield" size={16} />
                     Update your account password for better security
                   </p>
                 )}
               </div>
               <button
                 type="button"
+                aria-expanded={showChangePassword}
                 onClick={() => {
                   setShowChangePassword(!showChangePassword);
                   setPasswordError('');
@@ -316,21 +272,16 @@ const ProfilePage = () => {
                     confirm_password: ''
                   });
                 }}
-                className="profile-btn-primary profile-password-toggle"
+                className="account-profile-button profile-password-toggle"
               >
                 {showChangePassword ? (
                   <>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="18" y1="6" x2="6" y2="18"/>
-                      <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
+                    <Icon name="x" size={16} />
                     Cancel
                   </>
                 ) : (
                   <>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    </svg>
+                    <Icon name="lock" size={16} />
                     Change Password
                   </>
                 )}
@@ -341,23 +292,17 @@ const ProfilePage = () => {
               <form onSubmit={handleChangePassword} className="profile-password-form">
                 {passwordError && (
                   <div className="profile-alert profile-alert-error">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10"/>
-                      <line x1="12" y1="8" x2="12" y2="12"/>
-                      <line x1="12" y1="16" x2="12.01" y2="16"/>
-                    </svg>
-                    <span className="profile-alert-content">{passwordError}</span>
-                    <button onClick={() => setPasswordError('')} className="profile-alert-close-btn">×</button>
+                    <Icon name="alertCircle" />
+                    <span className="profile-alert-content" role="alert">{passwordError}</span>
+                    <button onClick={() => setPasswordError('')} className="profile-alert-close-btn" aria-label="Dismiss error">×</button>
                   </div>
                 )}
 
                 {passwordSuccess && (
                   <div className="profile-alert profile-alert-success">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    <span className="profile-alert-content">{passwordSuccess}</span>
-                    <button onClick={() => setPasswordSuccess('')} className="profile-alert-close-btn">×</button>
+                    <Icon name="checkCircle" />
+                    <span className="profile-alert-content" role="status">{passwordSuccess}</span>
+                    <button onClick={() => setPasswordSuccess('')} className="profile-alert-close-btn" aria-label="Dismiss confirmation">×</button>
                   </div>
                 )}
 
@@ -392,10 +337,11 @@ const ProfilePage = () => {
                       required
                       minLength={8}
                       placeholder="Enter new password (min 8 characters)"
+                      aria-describedby="profile-new-password-help"
                       disabled={changingPassword}
                       className="profile-password-form-input"
                     />
-                    <small className="profile-password-form-help">Must be at least 8 characters long</small>
+                    <small id="profile-new-password-help" className="profile-password-form-help">Must be at least 8 characters long</small>
                   </div>
 
                   <div>
@@ -421,7 +367,7 @@ const ProfilePage = () => {
                   <button
                     type="submit"
                     disabled={changingPassword}
-                    className="profile-btn-primary profile-password-submit-btn"
+                    className="account-profile-button account-profile-button-emphasis profile-password-submit-btn"
                   >
                     {changingPassword ? (
                       <>
@@ -430,9 +376,7 @@ const ProfilePage = () => {
                       </>
                     ) : (
                       <>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        </svg>
+                        <Icon name="lock" size={18} />
                         Change Password
                       </>
                     )}
@@ -440,49 +384,30 @@ const ProfilePage = () => {
                 </div>
               </form>
             )}
-          </div>
+          </section>
 
           {/* Quick Actions */}
-          <div className="profile-section">
-            <h3 className="profile-section-title">Quick Actions</h3>
+          <section className="profile-section" aria-labelledby="profile-actions-heading">
+            <h2 className="profile-section-title" id="profile-actions-heading">Quick Actions</h2>
             <div className="profile-quick-actions">
               <Link to="/elections" className="profile-action-link">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6"/>
-                  <line x1="8" y1="2" x2="8" y2="6"/>
-                  <line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
+                <Icon name="calendar" />
                 View Elections
               </Link>
               <Link to="/my-votes" className="profile-action-link">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <polyline points="12 6 12 12 16 14"/>
-                </svg>
+                <Icon name="clock" />
                 My Votes
               </Link>
               <Link to="/my-applications" className="profile-action-link">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                  <polyline points="14 2 14 8 20 8"/>
-                  <line x1="16" y1="13" x2="8" y2="13"/>
-                  <line x1="16" y1="17" x2="8" y2="17"/>
-                  <polyline points="10 9 9 9 8 9"/>
-                </svg>
+                <Icon name="file" />
                 My Applications
               </Link>
               <Link to="/candidates" className="profile-action-link">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
+                <Icon name="users" />
                 Browse Candidates
               </Link>
             </div>
-          </div>
+          </section>
         </div>
       </Container>
     </div>

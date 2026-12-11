@@ -1,66 +1,104 @@
 /**
- * Dashboard Page Styles - Modern & Clean Design
+ * Dashboard Page Styles — Material 3 Tonal Bento Layout
  */
 
 .dashboard-page {
-  padding: var(--spacing-xl) 0 var(--spacing-2xl);
+  padding: var(--spacing-lg) 0 var(--spacing-2xl);
 }
 
-/* Hero Section */
-.dashboard-hero-section {
-  text-align: center;
-  padding: var(--spacing-2xl) 0 var(--spacing-2xl);
-  background: linear-gradient(135deg, var(--brand-green) 0%, var(--brand-green-dark) 100%);
-  border-radius: var(--radius-2xl);
-  margin-bottom: var(--spacing-2xl);
-  color: var(--white);
+/* ==================== Section 1: Split Hero & Status Bento ==================== */
+.dashboard-bento-hero {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+  align-items: stretch;
+}
+
+.dashboard-hero-card {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+}
+
+.dashboard-hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.dashboard-hero-eyebrow {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-primary-container);
 }
 
 .dashboard-hero-title {
-  font-size: 3.5rem;
-  font-weight: 800;
-  letter-spacing: 2px;
-  margin-bottom: var(--spacing-sm);
-  text-transform: uppercase;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--white);
 }
 
-.dashboard-hero-subtitle {
-  font-size: var(--font-size-lg);
-  opacity: 0.95;
-  margin-bottom: var(--spacing-lg);
-  font-weight: var(--font-weight-medium);
+.dashboard-hero-desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--on-primary-container);
+  max-width: 38rem;
 }
 
-.dashboard-hero-year {
-  display: inline-block;
-  background: color-mix(in srgb, var(--white) 20%, transparent);
-  padding: var(--spacing-sm) var(--spacing-xl);
+.dashboard-hero-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid color-mix(in srgb, var(--on-primary-container) 22%, transparent);
+}
+
+.dashboard-hero-year-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
   border-radius: var(--radius-full);
-  font-size: var(--font-size-xl);
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.dashboard-hero-year-selector {
-  display: inline-block;
+  background: color-mix(in srgb, var(--white) 14%, transparent);
+  color: var(--white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .dashboard-hero-year-select {
-  background: color-mix(in srgb, var(--white) 20%, transparent);
-  border: 2px solid color-mix(in srgb, var(--white) 30%, transparent);
+  background: color-mix(in srgb, var(--white) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-primary-container) 35%, transparent);
   color: var(--white);
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: 0.3rem 0.75rem;
   border-radius: var(--radius-full);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 1px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  outline: none;
-  transition: all var(--transition-slow) ease;
+  transition: background-color var(--transition-state), border-color var(--transition-state);
 }
 
 .dashboard-hero-year-select:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--white) 30%, transparent);
-  border-color: color-mix(in srgb, var(--white) 50%, transparent);
+  background: color-mix(in srgb, var(--white) 22%, transparent);
+  border-color: color-mix(in srgb, var(--on-primary-container) 55%, transparent);
+}
+
+.dashboard-hero-year-select:focus-visible {
+  outline: 2px solid var(--on-primary-container);
+  outline-offset: 2px;
 }
 
 .dashboard-hero-year-select:disabled {
@@ -69,446 +107,301 @@
 }
 
 .dashboard-hero-year-select option {
-  background: var(--white);
-  color: var(--text-primary);
-  padding: var(--spacing-sm);
-  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
 }
 
-/* Spacing between "No Active Election" and "Current Administration" */
-.dashboard-empty-election-wrap {
-  margin-bottom: var(--spacing-2xl);
+.dashboard-hero-sep {
+  color: color-mix(in srgb, var(--on-primary-container) 55%, transparent);
 }
 
-/* Card Styles */
-.dashboard-winners-card,
-.dashboard-candidates-section,
-.dashboard-election-actions-card {
-  background: var(--card-bg);
-  border-radius: var(--radius-2xl);
-  border: 1px solid var(--border-color);
+.dashboard-hero-tagline {
+  font-size: var(--font-size-xs);
+  color: var(--on-primary-container);
+}
+
+/* Right Election Status Card */
+.dashboard-status-card {
+  background: var(--surface-container-lowest);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+  border-radius: var(--radius-xl);
   padding: var(--spacing-xl);
-  margin-bottom: var(--spacing-xl);
-  box-shadow: var(--shadow-sm);
-}
-
-.dashboard-winners-card {
-  margin-top: var(--spacing-xl);
-}
-
-.dashboard-card-header-custom {
+  box-shadow: var(--shadow-xs);
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
   gap: var(--spacing-md);
-  margin-bottom: var(--spacing-lg);
-  padding-bottom: var(--spacing-lg);
-  border-bottom: 2px solid var(--gray-100);
 }
 
-.dashboard-header-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-xl);
+.dashboard-status-top {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.dashboard-winner-icon {
-  background: linear-gradient(135deg, var(--warning-soft-border) 0%, var(--warning-color) 100%);
-  color: var(--white);
-}
-
-.dashboard-candidates-header-icon {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
-  color: var(--white);
-}
-
-.dashboard-election-icon {
-  background: linear-gradient(135deg, var(--success-color) 0%, var(--success-hover) 100%);
-  color: var(--white);
-}
-
-.dashboard-card-title {
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0;
-  line-height: 1.2;
-}
-
-.dashboard-card-subtitle {
-  font-size: 0.95rem;
-  color: var(--text-muted);
-  margin: var(--spacing-xs) 0 0;
-}
-
-.dashboard-card-body-custom {
-  text-align: center;
-}
-
-.dashboard-text-muted-custom {
-  color: var(--text-muted);
-  margin-bottom: var(--spacing-lg);
-  font-size: var(--font-size-base);
-}
-
-
-/* Statistics Grid */
-.dashboard-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--spacing-lg);
-  margin-bottom: var(--spacing-xl);
-}
-
-.dashboard-stat-card-modern {
-  background: var(--card-bg);
-  border: 2px solid var(--border-color);
-  border-radius: var(--radius-2xl);
-  padding: 1.75rem;
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.dashboard-stat-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-xl);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.dashboard-positions-icon {
-  background: linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-purple-dark) 100%);
-  color: var(--white);
-}
-
-.dashboard-candidates-icon {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
-  color: var(--white);
-}
-
-.dashboard-votes-icon {
-  background: linear-gradient(135deg, var(--success-color) 0%, var(--success-hover) 100%);
-  color: var(--white);
-}
-
-.dashboard-stat-content {
-  flex: 1;
-}
-
-.dashboard-stat-value {
-  font-size: 2.25rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1;
-  margin-bottom: var(--spacing-xs);
-}
-
-.dashboard-stat-label {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* Candidates Section */
-.dashboard-positions-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xl);
-}
-
-.dashboard-position-group {
-  background: var(--gray-50);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-lg);
-}
-
-.dashboard-position-name {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  color: var(--brand-green);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 1.25rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--success-soft-border);
-}
-
-.dashboard-candidates-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  margin-top: 0.75rem;
-  justify-content: center;
-}
-
-.dashboard-candidate-item {
-  background: var(--card-bg);
-  border: 2px solid var(--border-color);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-lg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-md);
-  transition: all var(--transition-fast) ease;
-  cursor: pointer;
-  text-align: center;
-  width: 220px;
-  flex-shrink: 0;
-}
-
-.dashboard-candidate-item:hover {
-  border-color: var(--primary-color);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
-}
-
-.dashboard-candidate-photo {
-  width: 70px;
-  height: 70px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  color: var(--white);
-  font-size: 1.75rem;
-  flex-shrink: 0;
-  border: 4px solid var(--info-soft-border);
-  box-shadow: var(--shadow-sm);
-}
-
-.dashboard-candidate-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-sm);
-  width: 100%;
 }
 
-.dashboard-candidate-fullname {
-  font-size: var(--font-size-base);
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.3;
-  text-align: center;
-  width: 100%;
-}
-
-.dashboard-candidate-party {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  background: var(--gray-100);
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-lg);
-  font-weight: var(--font-weight-medium);
-  text-align: center;
-  white-space: normal;
-}
-
-/* Election Dates */
-.dashboard-election-dates {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: var(--spacing-lg);
-  margin-bottom: var(--spacing-xl);
-  padding-bottom: var(--spacing-xl);
-  border-bottom: 2px solid var(--gray-100);
-}
-
-.dashboard-date-item {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-md);
-  background: var(--gray-50);
-  padding: 1.25rem;
-  border-radius: var(--radius-xl);
-}
-
-.dashboard-date-icon {
+.dashboard-status-icon {
   width: 40px;
   height: 40px;
   border-radius: var(--radius-lg);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.dashboard-start-icon {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
-  color: var(--white);
-}
-
-.dashboard-end-icon {
-  background: linear-gradient(135deg, var(--success-color) 0%, var(--success-hover) 100%);
-  color: var(--white);
-}
-
-.dashboard-date-label {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: var(--spacing-xs);
-}
-
-.dashboard-date-value {
-  font-size: 0.95rem;
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-/* Action Buttons */
-.dashboard-actions-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--spacing-md);
-}
-
-.dashboard-btn-custom {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border-radius: var(--radius-xl);
-  font-weight: 600;
-  font-size: var(--font-size-base);
-  text-decoration: none;
-  border: 2px solid transparent;
-  cursor: pointer;
-  transition: all var(--transition-fast) ease;
-}
-
-.dashboard-btn-custom.dashboard-btn-primary {
-  background: linear-gradient(135deg, var(--brand-green) 0%, var(--brand-green-dark) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-primary:hover {
-  background: linear-gradient(135deg, var(--brand-green-dark) 0%, var(--brand-green-darker) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-secondary {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-secondary:hover {
-  background: linear-gradient(135deg, var(--primary-hover) 0%, var(--primary-hover) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-info {
-  background: linear-gradient(135deg, var(--gray-500) 0%, var(--gray-600) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-info:hover {
-  background: linear-gradient(135deg, var(--gray-600) 0%, var(--gray-700) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-outline {
-  background: var(--white) !important;
-  color: var(--brand-green) !important;
-  border-color: var(--brand-green) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-outline:hover {
-  background: var(--success-soft-bg-alt) !important;
-  color: var(--brand-green-dark) !important;
-  border-color: var(--brand-green-dark) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-admin {
-  background: linear-gradient(135deg, var(--brand-green) 0%, var(--brand-green-dark) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-admin:hover {
-  background: linear-gradient(135deg, var(--brand-green-dark) 0%, var(--brand-green-darker) 100%) !important;
-  color: var(--white) !important;
-}
-
-.dashboard-btn-custom.dashboard-btn-outline.inline-flex {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.dashboard-stat-icon.dashboard-indigo {
+.dashboard-status-icon.is-active {
   background: var(--primary-soft-bg);
   color: var(--primary-color);
 }
 
-/* Winners Grid */
-.dashboard-winners-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--spacing-xl);
-  row-gap: var(--spacing-xl);
-  column-gap: var(--spacing-xl);
-  margin-bottom: var(--spacing-lg);
-  padding: 0 var(--spacing-sm);
-  justify-content: center;
-  max-width: 100%;
+.dashboard-status-icon.is-standby {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
 }
 
-.dashboard-winner-item {
-  text-align: center;
-  padding: var(--spacing-xl);
-  background: var(--gray-50);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-color);
+.dashboard-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dashboard-status-pill.is-active {
+  background: var(--success-soft-bg);
+  color: var(--success-soft-text);
+}
+
+.dashboard-status-pill.is-standby {
+  background: var(--gold-badge-bg);
+  color: var(--gold-badge-text);
+}
+
+.dashboard-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.dashboard-status-content {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  min-height: 280px;
+  gap: var(--spacing-sm);
 }
 
-.dashboard-winner-avatar {
-  width: 80px;
-  height: 80px;
-  margin: 0 auto 0.75rem;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--success-color) 0%, var(--success-hover) 100%);
+.dashboard-status-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+  line-height: var(--line-height-tight);
+}
+
+.dashboard-status-desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--on-surface-variant);
+  line-height: var(--line-height-normal);
+}
+
+.dashboard-status-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: var(--spacing-sm) 0.75rem;
+  background: var(--surface-container-low);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-xs);
+  color: var(--on-surface);
+}
+
+.dashboard-status-date-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.dashboard-status-date-label {
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dashboard-status-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.dashboard-status-stat {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-sm) 0.75rem;
+  background: var(--surface-container-low);
+  border-radius: var(--radius-lg);
+}
+
+.dashboard-status-stat-value {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--on-surface);
+  line-height: 1.2;
+}
+
+.dashboard-status-stat-label {
+  font-size: var(--font-size-xs);
+  color: var(--on-surface-variant);
+}
+
+.dashboard-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-xs);
+}
+
+/* ==================== Shared Tonal Section Cards ==================== */
+.dashboard-admin-card,
+.dashboard-candidates-card {
+  background: var(--surface-container-lowest);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-xl);
+  margin-bottom: var(--spacing-xl);
+  box-shadow: var(--shadow-xs);
+}
+
+.dashboard-section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  padding-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+  border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
+}
+
+.dashboard-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  min-width: 0;
+  flex: 1;
+}
+
+.dashboard-section-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  color: var(--white);
-  font-size: 2rem;
-  font-weight: bold;
-  border: 3px solid var(--white);
-  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.dashboard-section-icon.is-gold {
+  background: var(--gold-badge-bg);
+  color: var(--gold-badge-text);
+}
+
+.dashboard-section-icon.is-primary {
+  background: var(--primary-soft-bg);
+  color: var(--primary-color);
+}
+
+.dashboard-section-text {
+  min-width: 0;
+}
+
+.dashboard-section-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.dashboard-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+  line-height: var(--line-height-tight);
+}
+
+.dashboard-election-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dashboard-section-subtitle {
+  margin: var(--spacing-xs) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--on-surface-variant);
+}
+
+.dashboard-section-empty {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--on-surface-variant);
+}
+
+/* ==================== Section 2: Current Administration Officers Grid ==================== */
+.dashboard-officers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.dashboard-officer-card {
+  background: var(--surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.dashboard-officer-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-lg);
   flex-shrink: 0;
   overflow: hidden;
   position: relative;
 }
 
-.dashboard-winner-avatar-img {
+.dashboard-officer-avatar-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 50%;
   display: block;
 }
 
-.dashboard-winner-avatar-initials {
+.dashboard-officer-avatar-initials {
   width: 100%;
   height: 100%;
   display: flex;
@@ -516,89 +409,292 @@
   justify-content: center;
 }
 
-.dashboard-winner-name {
+.dashboard-officer-avatar-initials.is-hidden {
+  display: none;
+}
+
+.dashboard-officer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.dashboard-officer-name {
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--gray-800);
-  margin-bottom: var(--spacing-xs);
-  line-height: 1.3;
-  min-height: 2.5rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-officer-position {
+  font-size: var(--font-size-xs);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-officer-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+}
+
+.dashboard-officer-badge-gold {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  background: var(--gold-badge-bg);
+  color: var(--gold-badge-text);
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.dashboard-officer-badge-party {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-medium);
+}
+
+/* ==================== Section 3: Active Election Candidates ==================== */
+.dashboard-positions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.dashboard-position-group {
+  background: var(--surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 45%, transparent);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+}
+
+.dashboard-position-name {
+  margin: 0 0 var(--spacing-md);
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--primary-color);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent);
+}
+
+.dashboard-candidates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.dashboard-candidate-item {
+  background: var(--surface-container-lowest);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
   display: flex;
   align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+  transition: border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.dashboard-candidate-item:hover {
+  border-color: var(--outline);
+  box-shadow: var(--shadow-xs);
+}
+
+.dashboard-candidate-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-base);
+  flex-shrink: 0;
 }
 
-.dashboard-winner-position {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  margin-bottom: 0.75rem;
+.dashboard-candidate-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.dashboard-candidate-fullname {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-candidate-party {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  font-size: 0.7rem;
   font-weight: var(--font-weight-medium);
-  min-height: 1.25rem;
 }
 
-.dashboard-winner-badges {
+/* ==================== Section 4: Previous Elections Archive ==================== */
+.dashboard-archive-section {
+  scroll-margin-top: 84px;
+}
+
+.dashboard-archive-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.dashboard-archive-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.dashboard-archive-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.dashboard-archive-card {
+  background: var(--surface-container-lowest);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
+  transition: border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.dashboard-archive-card:hover {
+  border-color: var(--outline);
+  box-shadow: var(--shadow-sm);
+}
+
+.dashboard-archive-card-top {
+  display: flex;
   align-items: center;
-  width: 100%;
-  margin-top: auto;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
 }
 
-.dashboard-winner-badge {
-  font-size: 0.65rem;
-  color: var(--warning-color);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--warning-soft-bg);
-  border-radius: var(--radius-md);
-  display: inline-block;
-  font-weight: 600;
-  width: fit-content;
+.dashboard-archive-ay {
+  font-size: var(--font-size-xs);
+  color: var(--on-surface-variant);
 }
 
-.dashboard-winner-party-badge {
+.dashboard-archive-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
   font-size: 0.7rem;
-  color: var(--success-color);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--success-soft-bg);
-  border-radius: var(--radius-md);
-  display: inline-block;
-  width: fit-content;
+  font-weight: var(--font-weight-semibold);
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .dashboard-hero-section {
-    padding: 2rem 1rem 3rem; /* Add horizontal padding on mobile */
-  }
-  .dashboard-hero-title {
-    font-size: 2rem;
-  }
-  .dashboard-hero-subtitle {
-    font-size: 1rem;
-    padding: 0 1rem; /* Add horizontal padding to prevent text from touching edges */
-  }
-  .dashboard-stats-grid {
+.dashboard-archive-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+  line-height: 1.3;
+}
+
+.dashboard-archive-date {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--on-surface-variant);
+}
+
+.dashboard-archive-desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--on-surface-variant);
+  line-height: var(--line-height-normal);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dashboard-archive-footer {
+  margin-top: auto;
+  padding-top: var(--spacing-sm);
+}
+
+.dashboard-archive-more {
+  margin-top: var(--spacing-lg);
+  display: flex;
+  justify-content: center;
+}
+
+/* ==================== Responsive Breakpoints ==================== */
+@media (max-width: 992px) {
+  .dashboard-bento-hero {
     grid-template-columns: 1fr;
-  }
-  .dashboard-candidates-row {
-    grid-template-columns: 1fr;
-  }
-  .dashboard-election-dates {
-    grid-template-columns: 1fr;
-  }
-  .dashboard-actions-grid {
-    grid-template-columns: 1fr;
-  }
-  .dashboard-card-header-custom {
-    flex-direction: column;
-    text-align: center;
   }
 
-  .dashboard-winners-card,
-  .dashboard-candidates-section,
-  .dashboard-election-actions-card {
+  .dashboard-officers-grid,
+  .dashboard-candidates-grid,
+  .dashboard-archive-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-hero-card,
+  .dashboard-status-card,
+  .dashboard-admin-card,
+  .dashboard-candidates-card {
     padding: var(--spacing-lg);
   }
 }
 
+@media (max-width: 576px) {
+  .dashboard-admin-card .dashboard-section-heading {
+    flex-basis: 100%;
+  }
+
+  .dashboard-officers-grid,
+  .dashboard-candidates-grid,
+  .dashboard-archive-grid {
+    grid-template-columns: 1fr;
+  }
+}

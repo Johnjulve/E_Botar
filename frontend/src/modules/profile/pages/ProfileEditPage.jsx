@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner } from '../../../components/common';
+import { Icon, LoadingSpinner, PageHeader } from '../../../components/common';
 import { authService } from '../../../services';
 import { useAuth } from '../../../hooks/useAuth';
 import { getFullName, getInitials, coerceYearLevelToFormValue } from '../../../utils/helpers';
@@ -303,49 +303,43 @@ const ProfileEditPage = () => {
   return (
     <div className="profile-page profile-edit-page">
       <Container>
-        {/* Header */}
-        <div className="profile-header">
-          <h1 className="profile-title">Edit Profile</h1>
-          <button 
-            onClick={() => navigate('/profile')} 
-            className="profile-back-btn"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="19" y1="12" x2="5" y2="12"/>
-              <polyline points="12 19 5 12 12 5"/>
-            </svg>
-            Back to Profile
-          </button>
-        </div>
+        <PageHeader
+          title="Edit Profile"
+          icon={<Icon name="edit" size={22} />}
+          actions={(
+            <button type="button" onClick={() => navigate('/profile')} className="profile-back-btn">
+              <Icon name="arrowLeft" size={18} />
+              Back to Profile
+            </button>
+          )}
+        />
 
         {/* Alerts */}
         {error && (
           <div className="profile-alert profile-alert-error">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            <span>{error}</span>
-            <button onClick={() => setError('')} className="profile-alert-close">×</button>
+            <Icon name="alertCircle" />
+            <span className="profile-alert-content" role="alert">{error}</span>
+            <button type="button" onClick={() => setError('')} className="profile-alert-close" aria-label="Dismiss error">
+              <Icon name="x" size={18} />
+            </button>
           </div>
         )}
 
         {success && (
           <div className="profile-alert profile-alert-success">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-            <span>{success}</span>
-            <button onClick={() => setSuccess('')} className="profile-alert-close">×</button>
+            <Icon name="checkCircle" />
+            <span className="profile-alert-content" role="status">{success}</span>
+            <button type="button" onClick={() => setSuccess('')} className="profile-alert-close" aria-label="Dismiss confirmation">
+              <Icon name="x" size={18} />
+            </button>
           </div>
         )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="profile-form">
           {/* Profile Picture Section */}
-          <div className="profile-form-section">
-            <h3 className="profile-section-title">Profile Picture</h3>
+          <section className="profile-form-section" aria-labelledby="profile-picture-heading">
+            <h2 className="profile-section-title" id="profile-picture-heading">Profile Picture</h2>
             <div className="profile-avatar-upload-section">
               <div className="profile-avatar-preview-container">
                 {avatarPreview ? (
@@ -362,46 +356,42 @@ const ProfileEditPage = () => {
                 )}
               </div>
               
-              <div className="profile-avatar-upload-controls">
-                <input
-                  type="file"
-                  id="avatar"
-                  accept="image/*"
-                  onChange={handleAvatarChange}
-                  style={{ display: 'none' }}
-                />
-                <label htmlFor="avatar" className="profile-btn-upload">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <polyline points="17 8 12 3 7 8"/>
-                    <line x1="12" y1="3" x2="12" y2="15"/>
-                  </svg>
-                  {avatarPreview ? 'Change Picture' : 'Upload Picture'}
-                </label>
-                {avatarPreview && (
-                  <button
-                    type="button"
-                    onClick={handleRemoveAvatar}
-                    className="profile-btn-remove-avatar"
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="3 6 5 6 21 6"/>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
-                    Remove
-                  </button>
-                )}
+              <div className="profile-avatar-upload-details">
+                <div className="profile-avatar-upload-controls">
+                  <input
+                    type="file"
+                    id="avatar"
+                    accept="image/*"
+                    onChange={handleAvatarChange}
+                    aria-describedby="profile-avatar-help"
+                    className="visually-hidden profile-avatar-file"
+                  />
+                  <label htmlFor="avatar" className="profile-btn-upload">
+                    <Icon name="upload" size={18} />
+                    {avatarPreview ? 'Change Picture' : 'Upload Picture'}
+                  </label>
+                  {avatarPreview && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveAvatar}
+                      className="profile-btn-remove-avatar"
+                    >
+                      <Icon name="trash" size={18} />
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <p id="profile-avatar-help" className="profile-avatar-help-text">
+                  Recommended: Square image, at least 400x400 pixels. Max size: 5MB
+                </p>
               </div>
-              
-              <p className="profile-avatar-help-text">
-                Recommended: Square image, at least 400x400 pixels. Max size: 5MB
-              </p>
             </div>
-          </div>
+          </section>
 
           {/* Personal Information */}
-          <div className="profile-form-section">
-            <h3 className="profile-section-title">Personal Information</h3>
+          <section className="profile-form-section" aria-labelledby="profile-personal-heading">
+            <h2 className="profile-section-title" id="profile-personal-heading">Personal Information</h2>
             <div className="profile-form-grid">
               <div className="profile-form-group">
                 <label htmlFor="first_name" className="profile-form-label">
@@ -463,10 +453,11 @@ const ProfileEditPage = () => {
                     name="username"
                     value={formData.username}
                     disabled
+                    aria-describedby="profile-username-help"
                     placeholder="username"
                   />
                 </div>
-                <small className="profile-form-help">Username cannot be changed</small>
+                <small id="profile-username-help" className="profile-form-help">Username cannot be changed</small>
               </div>
 
               <div className="profile-form-group">
@@ -482,25 +473,26 @@ const ProfileEditPage = () => {
                   onChange={handleChange}
                   required={!hasExistingEmail}
                   disabled={hasExistingEmail}
+                  aria-describedby={hasExistingEmail ? 'profile-email-help' : undefined}
                   placeholder="Enter email address"
                 />
                 {hasExistingEmail && (
-                  <small className="profile-form-help">Email cannot be changed once set</small>
+                  <small id="profile-email-help" className="profile-form-help">Email cannot be changed once set</small>
                 )}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Academic Information */}
-          <div className="profile-form-section">
-            <h3 className="profile-section-title">
+          <section className="profile-form-section" aria-labelledby="profile-academic-heading">
+            <h2 className="profile-section-title" id="profile-academic-heading">
               Academic Information
               {isAdmin && (
                 <span className="profile-section-title-subtext">
                   (Optional for Administrators)
                 </span>
               )}
-            </h3>
+            </h2>
             <div className="profile-form-grid">
               <div className="profile-form-group">
                 <label htmlFor="student_id" className="profile-form-label">
@@ -609,7 +601,7 @@ const ProfileEditPage = () => {
                 </select>
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Action Buttons */}
           <div className="profile-form-actions">
@@ -623,21 +615,17 @@ const ProfileEditPage = () => {
             </button>
             <button
               type="submit"
-              className="profile-btn-primary"
+              className="profile-save-btn"
               disabled={saving}
             >
               {saving ? (
                 <>
-                  <span className="profile-spinner"></span>
+                  <span className="profile-spinner" aria-hidden="true"></span>
                   Saving...
                 </>
               ) : (
                 <>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                    <polyline points="17 21 17 13 7 13 7 21"/>
-                    <polyline points="7 3 7 8 15 8"/>
-                  </svg>
+                  <Icon name="save" size={18} />
                   Save Changes
                 </>
               )}
