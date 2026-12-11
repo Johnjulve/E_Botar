@@ -129,7 +129,6 @@ body {
   min-width: 375px;
   margin: 0;
   padding: 0;
-  overflow-x: auto;
   /* Enable text selection by default */
   -webkit-user-select: text;
   -moz-user-select: text;
