@@ -11,7 +11,7 @@ import { authService, adaptUserProfileList, adaptUserProfileListItem } from '../
 import { useAuth } from '../../../../hooks/useAuth';
 import { useTableSort } from '../../../../hooks/useTableSort';
 import { useDebounce } from '../../../../hooks/useDebounce';
-import { getInitials, parseYearLevelNumber, formatYearLevelNumeric } from '../../../../utils/helpers';
+import { downloadFile, getInitials, parseYearLevelNumber, formatYearLevelNumeric } from '../../../../utils/helpers';
 import { formatDate } from '../../../../utils/formatters';
 import { RosterSyncModal } from '../../components/RosterSyncModal';
 import '../../styles/admin-users.css';
@@ -40,11 +40,133 @@ const getUserRoleKey = (u) => {
   return 'student';
 };
 
+const StudentEmailEditor = ({ profile, editing, setEditing, disabled, onChanged }) => {
+  const [newEmail, setNewEmail] = useState('');
+  const [reason, setReason] = useState('');
+  const [reviewing, setReviewing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const submitting = useRef(false);
+  const currentEmail = profile.user?.email ?? '';
+
+  const finish = () => {
+    setEditing(false);
+    setReviewing(false);
+    setError('');
+    setNewEmail('');
+    setReason('');
+  };
+
+  const review = (event) => {
+    event.preventDefault();
+    if (reviewing || saving || !newEmail.trim() || !reason.trim()) return;
+    if (newEmail.trim().toLowerCase() === currentEmail.trim().toLowerCase()) {
+      setError('Enter a different sign-in email.');
+      return;
+    }
+    const address = newEmail.trim();
+    setNewEmail(/^[\x20-\x7E]+$/.test(address) ? address.toLowerCase() : address);
+    setError('');
+    setReviewing(true);
+  };
+
+  const confirm = async (event) => {
+    event.preventDefault();
+    if (!editing || !reviewing || disabled || submitting.current) return;
+    submitting.current = true;
+    setSaving(true);
+    try {
+      const { data } = await authService.changeStudentEmail(profile.id, {
+        current_email: currentEmail,
+        new_email: newEmail.trim(),
+        reason: reason.trim(),
+        confirmed: true,
+      });
+      if (!data?.email) {
+        setError('The server did not confirm the new email. Refresh the student record before trying again.');
+        setReviewing(false);
+        return;
+      }
+      onChanged(profile.id, data.email);
+      finish();
+      setSaved(true);
+    } catch (err) {
+      const details = err.response?.data;
+      setError(details?.error || details?.detail || 'Could not change the sign-in email. Please try again.');
+      setReviewing(false);
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="border rounded p-2 text-break" aria-label="Student sign-in email">
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <div className="admin-users-form-label">Current sign-in email</div>
+          <span>{currentEmail || 'No email set'}</span>
+        </div>
+        {!editing && (
+          <Button size="sm" variant="outline-primary" disabled={disabled}
+            onClick={() => { setSaved(false); setEditing(true); }}>
+            Change Email
+          </Button>
+        )}
+      </div>
+      {saved && <div className="small mt-2" role="status">Sign-in email updated. Other profile edits remain unsaved.</div>}
+      {editing && (
+        <form className="admin-users-form mt-2" onSubmit={review}>
+          <div>
+            <label className="admin-users-form-label" htmlFor="student-new-email">New sign-in email</label>
+            <input id="student-new-email" type="email" required autoFocus autoComplete="off"
+              className="form-control form-control-sm" value={newEmail} readOnly={reviewing}
+              onChange={(e) => setNewEmail(e.target.value)} />
+          </div>
+          <div>
+            <label className="admin-users-form-label" htmlFor="student-email-reason">Reason for change (required)</label>
+            <textarea id="student-email-reason" rows={2} required maxLength={250}
+              className="form-control form-control-sm" value={reason} readOnly={reviewing}
+              onChange={(e) => setReason(e.target.value)} />
+          </div>
+          {error && <div role="alert" className="small text-danger">{error}</div>}
+          {reviewing && (
+            <div className="small" role="status">
+              Change the sign-in email for <strong>{profile.user?.username}</strong> from{' '}
+              <strong>{currentEmail || 'no email'}</strong> to <strong>{newEmail.trim()}</strong>?
+              This takes effect immediately and is recorded in the audit log.
+            </div>
+          )}
+          <div className="d-flex flex-wrap justify-content-end gap-2">
+            {reviewing ? (
+              <>
+                <Button size="sm" variant="secondary" disabled={saving} onClick={() => setReviewing(false)}>Back</Button>
+                <Button key="confirm-email" type="button" size="sm" variant="primary" disabled={saving} onClick={confirm}>
+                  {saving ? 'Updating…' : 'Confirm Email Change'}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button size="sm" variant="secondary" onClick={finish}>Cancel Email Change</Button>
+                <Button key="review-email" size="sm" variant="primary" type="submit" disabled={!newEmail.trim() || !reason.trim()}>
+                  Review
+                </Button>
+              </>
+            )}
+          </div>
+        </form>
+      )}
+    </section>
+  );
+};
+
 const UserManagementPage = () => {
   const { isAdmin, isStaff } = useAuth();
   const [users, setUsers] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [rosterExport, setRosterExport] = useState('idle');
   const [filter, setFilter] = useState('all'); // all, admin, staff, student, verified
   const [selectedUser, setSelectedUser] = useState(null);
   const [selectedUserIds, setSelectedUserIds] = useState([]);
@@ -52,6 +174,9 @@ const UserManagementPage = () => {
   
   // Modals
   const [showEditModal, setShowEditModal] = useState(false);
+  const [emailEditorOpen, setEditingEmail] = useState(false);
+  const canChangeEmail = isAdmin && selectedUser && getUserRoleKey(selectedUser) === 'student';
+  const editingEmail = canChangeEmail && emailEditorOpen;
   const [showAddModal, setShowAddModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
@@ -236,7 +361,7 @@ const UserManagementPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [showEditModal, showAddModal, selectedUser, addForm.department_code]);
+  }, [showEditModal, showAddModal, selectedUser?.department?.code, addForm.department_code]);
 
   const filteredUsers = useMemo(() => {
     if (!advancedRoles.length) {
@@ -346,7 +471,27 @@ const UserManagementPage = () => {
     return pages;
   }, [totalPages]);
 
-  // CSV Export
+  const handleExportRoster = async () => {
+    if (!isAdmin || rosterExport === 'pending') return;
+    setRosterExport('pending');
+    try {
+      const { status, data } = await authService.exportActiveRoster();
+      if (status === 204) {
+        setRosterExport('empty');
+        return;
+      }
+      if (status !== 200 || !data?.size || data.type.split(';')[0] !== 'text/csv') {
+        setRosterExport('error');
+        return;
+      }
+      downloadFile(data, 'active_student_roster.csv', data.type);
+      setRosterExport('ready');
+    } catch {
+      setRosterExport('error');
+    }
+  };
+
+  // Current-page user report
   const handleExportCsv = () => {
     const list = filteredUsers;
     if (!list.length) return;
@@ -396,6 +541,7 @@ const UserManagementPage = () => {
 
   // Actions
   const openEditUser = (userRow) => {
+    setEditingEmail(false);
     setSelectedUser(userRow);
     setEditForm({
       first_name: userRow.user?.first_name || '',
@@ -440,8 +586,16 @@ const UserManagementPage = () => {
     }
   };
 
+  const handleEmailChanged = (profileId, email) => {
+    const updateEmail = (row) => row?.id === profileId
+      ? { ...row, email, user: { ...row.user, email } }
+      : row;
+    setSelectedUser(updateEmail);
+    setUsers((rows) => rows.map(updateEmail));
+  };
+
   const handleSaveEditProfile = async () => {
-    if (!selectedUser?.id || modalSubmitting) return;
+    if (!selectedUser?.id || modalSubmitting || editingEmail) return;
     try {
       setModalSubmitting(true);
       await authService.updateUserProfile(selectedUser.id, {
@@ -625,6 +779,18 @@ const UserManagementPage = () => {
                 <button
                   type="button"
                   className="btn btn-outline-primary btn-sm"
+                  onClick={handleExportRoster}
+                  disabled={rosterExport === 'pending'}
+                  title="Download all active students for Sync Roster, regardless of filters or page"
+                >
+                  <Icon name="download" size={15} />
+                  <span>{rosterExport === 'pending' ? 'Exporting…' : 'Export Active Roster'}</span>
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-outline-primary btn-sm"
                   onClick={() => setShowSyncModal(true)}
                   title="Upload and synchronize active student roster (.xlsx or .csv)"
                 >
@@ -645,6 +811,15 @@ const UserManagementPage = () => {
             </div>
           }
         />
+
+        {isAdmin && (
+          <div role="status" className={rosterExport === 'error' ? 'text-danger' : 'text-muted'}>
+            {rosterExport === 'pending' && 'Preparing the complete active student roster…'}
+            {rosterExport === 'empty' && 'There are no active students to export.'}
+            {rosterExport === 'ready' && 'Roster download started. Preview the CSV in Sync Roster and correct any incomplete records before importing.'}
+            {rosterExport === 'error' && 'Could not download the active student roster. Please try again.'}
+          </div>
+        )}
 
         {/* 5 Interactive Tonal Summary Stat Cards */}
         <div className="admin-users-stats-grid" role="group" aria-label="Filter users by role or verification">
@@ -878,6 +1053,7 @@ const UserManagementPage = () => {
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={handleExportCsv}
+              title="Download the filtered users on this page as a report"
               disabled={!filteredUsers.length}
             >
               <Icon name="download" size={15} />
@@ -1415,7 +1591,9 @@ const UserManagementPage = () => {
         {showEditModal && selectedUser && (
           <Modal
             show={showEditModal}
+            showCloseButton={!editingEmail && !modalSubmitting}
             onClose={() => {
+              if (editingEmail || modalSubmitting) return;
               setShowEditModal(false);
               setSelectedUser(null);
             }}
@@ -1424,6 +1602,16 @@ const UserManagementPage = () => {
             container={modalContainer}
           >
             <div className="admin-users-form">
+              {canChangeEmail && (
+                <StudentEmailEditor
+                  key={selectedUser.id}
+                  profile={selectedUser}
+                  editing={editingEmail}
+                  setEditing={setEditingEmail}
+                  disabled={modalSubmitting}
+                  onChanged={handleEmailChanged}
+                />
+              )}
               <div className="row g-2">
                 <div className="col-md-6">
                   <label className="admin-users-form-label" htmlFor="edit-user-first-name">
@@ -1563,6 +1751,7 @@ const UserManagementPage = () => {
               <Button
                 variant="secondary"
                 size="sm"
+                disabled={editingEmail || modalSubmitting}
                 onClick={() => {
                   setShowEditModal(false);
                   setSelectedUser(null);
@@ -1570,7 +1759,7 @@ const UserManagementPage = () => {
               >
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" onClick={handleSaveEditProfile} disabled={modalSubmitting}>
+              <Button variant="primary" size="sm" onClick={handleSaveEditProfile} disabled={modalSubmitting || editingEmail}>
                 {modalSubmitting ? 'Saving…' : 'Save'}
               </Button>
             </div>

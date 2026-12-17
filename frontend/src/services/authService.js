@@ -113,6 +113,10 @@ export const authService = {
     return api.patch(`/auth/profiles/${profileId}/`, data, config);
   },
 
+  // Confirmed student sign-in email correction (superusers only).
+  changeStudentEmail: (profileId, data) =>
+    api.post(`/auth/profiles/${profileId}/change_email/`, data),
+
   // Toggle user active status (admin only)
   toggleUserActive: (profileId) => {
     return api.post(`/auth/profiles/${profileId}/toggle_active/`);
@@ -139,6 +143,9 @@ export const authService = {
     });
   },
 
+  // Complete active student roster for Sync Roster (superusers only).
+  exportActiveRoster: () => api.get('/auth/students/roster-export/', { responseType: 'blob' }),
+
   // Student roster dry-run preview (staff/admin only)
   previewStudentRoster: (file) => {
     const formData = new FormData();
@@ -149,10 +156,22 @@ export const authService = {
   },
 
   // Student roster execution sync (staff/admin only)
-  importStudentRoster: (file, deactivateUnlisted = false) => {
+  importStudentRoster: (file, deactivateUnlisted = false, emailOptions = null) => {
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('deactivate_unlisted', deactivateUnlisted);
+    formData.append('deactivate_unlisted', String(Boolean(deactivateUnlisted)));
+    if (emailOptions?.applyEmailChanges) {
+      formData.append('apply_email_changes', 'true');
+      formData.append(
+        'email_change_reason',
+        typeof emailOptions.reason === 'string' ? emailOptions.reason.trim() : ''
+      );
+      formData.append(
+        'approved_email_changes',
+        JSON.stringify(Array.isArray(emailOptions.approvedEmailChanges) ? emailOptions.approvedEmailChanges : [])
+      );
+      formData.append('email_changes_confirmed', emailOptions.confirmed ? 'true' : 'false');
+    }
     return api.post('/auth/students/roster-import/', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
