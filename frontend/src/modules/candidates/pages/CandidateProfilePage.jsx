@@ -43,17 +43,19 @@ const CandidateProfilePage = () => {
 
   if (!candidate) {
     return (
-      <Container>
-        <div className="candidates-empty">
-          <i className="fas fa-user-slash"></i>
-          <h3>Candidate Not Found</h3>
-          <p>The candidate profile you're looking for doesn't exist.</p>
-          <Link to="/candidates" className="action-btn action-btn-primary action-btn-inline-flex mt-4">
-            <i className="fas fa-arrow-left"></i>
-            Back to Candidates
-          </Link>
-        </div>
-      </Container>
+      <div className="candidate-profile-page">
+        <Container>
+          <div className="candidates-empty">
+            <i className="fas fa-user-slash" aria-hidden="true"></i>
+            <h1>Candidate Not Found</h1>
+            <p>The candidate profile you're looking for doesn't exist.</p>
+            <Link to="/candidates" className="profile-back-btn mt-4">
+              <i className="fas fa-arrow-left" aria-hidden="true"></i>
+              Back to Candidates
+            </Link>
+          </div>
+        </Container>
+      </div>
     );
   }
 
@@ -62,7 +64,7 @@ const CandidateProfilePage = () => {
       <Container>
         {/* Back Button */}
         <Link to="/candidates" className="profile-back-btn">
-          <i className="fas fa-arrow-left"></i>
+          <i className="fas fa-arrow-left" aria-hidden="true"></i>
           Back to Candidates
         </Link>
 
@@ -70,12 +72,12 @@ const CandidateProfilePage = () => {
           {/* Profile Sidebar */}
           <div className="col-lg-4">
             <div className="profile-sidebar-card">
-              <div 
-                className={`profile-avatar-large ${(candidate.photo_url && !photoLoadFailed) ? 'has-photo' : ''}`}
+              <div
+                className="profile-avatar-large"
                 style={{
-                  background: (candidate.photo_url && !photoLoadFailed)
-                    ? `url(${candidate.photo_url}) center/cover no-repeat`
-                    : 'linear-gradient(135deg, #9ca3af 0%, #6b7280 100%)'
+                  backgroundImage: (candidate.photo_url && !photoLoadFailed)
+                    ? `url(${candidate.photo_url})`
+                    : undefined
                 }}
               >
                 {candidate.photo_url && !photoLoadFailed && (
@@ -83,25 +85,25 @@ const CandidateProfilePage = () => {
                     src={candidate.photo_url}
                     alt=""
                     aria-hidden="true"
-                    style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
+                    className="visually-hidden"
                     onError={() => setPhotoLoadFailed(true)}
                   />
                 )}
                 {(!candidate.photo_url || photoLoadFailed) && getInitials(`${candidate.user?.first_name} ${candidate.user?.last_name}`)}
               </div>
               
-              <h3 className="profile-name">
+              <h1 className="profile-name">
                 {candidate.user?.first_name} {candidate.user?.last_name}
-              </h3>
+              </h1>
               
               <div className="profile-candidate-badge">
-                <i className="fas fa-check-circle"></i>
+                <i className="fas fa-check-circle" aria-hidden="true"></i>
                 Candidate
               </div>
               
               {candidate.party && (
                 <div className="profile-party">
-                  <i className="fas fa-flag"></i>
+                  <i className="fas fa-flag" aria-hidden="true"></i>
                   <span>{candidate.party.name}</span>
                 </div>
               )}
@@ -109,10 +111,10 @@ const CandidateProfilePage = () => {
               <hr className="profile-divider" />
 
               <div className="profile-details">
-                <h6>Position Information</h6>
+                <h2>Position Information</h2>
                 
                 <div className="profile-detail-item">
-                  <i className="fas fa-award"></i>
+                  <i className="fas fa-award" aria-hidden="true"></i>
                   <div className="profile-detail-content">
                     <strong>Position</strong>
                     <span>{candidate.position?.name}</span>
@@ -120,7 +122,7 @@ const CandidateProfilePage = () => {
                 </div>
 
                 <div className="profile-detail-item">
-                  <i className="fas fa-calendar-alt"></i>
+                  <i className="fas fa-calendar-alt" aria-hidden="true"></i>
                   <div className="profile-detail-content">
                     <strong>Election</strong>
                     <span>{candidate.election?.title}</span>
@@ -129,7 +131,7 @@ const CandidateProfilePage = () => {
 
                 {candidate.position?.max_votes > 1 && (
                   <div className="profile-detail-item">
-                    <i className="fas fa-users"></i>
+                    <i className="fas fa-users" aria-hidden="true"></i>
                     <div className="profile-detail-content">
                       <strong>Available Seats</strong>
                       <span>{candidate.position.max_votes} seats</span>
@@ -145,8 +147,8 @@ const CandidateProfilePage = () => {
             {/* Manifesto */}
             <div className="manifesto-card">
               <div className="manifesto-header">
-                <i className="fas fa-file-alt"></i>
-                <h4>Platform & Manifesto</h4>
+                <i className="fas fa-file-alt" aria-hidden="true"></i>
+                <h2>Platform & Manifesto</h2>
               </div>
               
               {candidate.manifesto ? (
@@ -155,7 +157,7 @@ const CandidateProfilePage = () => {
                 </div>
               ) : (
                 <div className="manifesto-empty">
-                  <i className="fas fa-pencil-alt"></i>
+                  <i className="fas fa-pencil-alt" aria-hidden="true"></i>
                   <p>No manifesto provided yet.</p>
                 </div>
               )}
@@ -164,16 +166,13 @@ const CandidateProfilePage = () => {
             {/* Actions Card */}
             {candidate.election && (
               <div className="actions-card">
-                <h5>
-                  <i className="fas fa-bolt"></i>
-                  Quick Actions
-                </h5>
+                <h2>Quick Actions</h2>
                 <div className="action-buttons">
                   <Link 
                     to={`/elections/${candidate.election.id}`}
                     className="action-btn action-btn-view-election"
                   >
-                    <i className="fas fa-info-circle"></i>
+                    <i className="fas fa-info-circle" aria-hidden="true"></i>
                     Election Details
                   </Link>
 
@@ -182,7 +181,7 @@ const CandidateProfilePage = () => {
                       to={`/vote/${candidate.election.id}`}
                       className="action-btn action-btn-success"
                     >
-                      <i className="fas fa-vote-yea"></i>
+                      <i className="fas fa-vote-yea" aria-hidden="true"></i>
                       Vote Now
                     </Link>
                   )}
@@ -192,7 +191,7 @@ const CandidateProfilePage = () => {
                       to={`/results/${candidate.election.id}`}
                       className="action-btn action-btn-info"
                     >
-                      <i className="fas fa-chart-bar"></i>
+                      <i className="fas fa-chart-bar" aria-hidden="true"></i>
                       View Results
                     </Link>
                   )}

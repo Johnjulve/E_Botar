@@ -1,0 +1,936 @@
+/**
+ * Admin Audit Stylesheet
+ * Material 3 tonal surface design for VotingStatusPage and ReceiptAuditPage
+ * Scoped strictly under .admin-audit-page and .admin-audit-modal
+ */
+
+/* ==================== Shared Page Layout ==================== */
+.admin-audit-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-bottom: var(--spacing-2xl);
+}
+
+.admin-audit-page .app-page-header {
+  margin-bottom: 0;
+}
+
+/* ==================== Interactive Summary Stat Cards ==================== */
+.admin-audit-page .admin-audit-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.admin-audit-page .admin-audit-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-stat-card:hover:not(.is-active) {
+  border-color: var(--outline);
+  background: var(--surface-container-low);
+}
+
+.admin-audit-page .admin-audit-stat-card:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-audit-page .admin-audit-stat-card.is-active {
+  border-color: var(--primary-color);
+  background: var(--primary-soft-bg);
+}
+
+.admin-audit-page .admin-audit-stat-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
+}
+
+.admin-audit-page .admin-audit-stat-icon--total {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.admin-audit-page .admin-audit-stat-icon--voted {
+  background: var(--success-soft-bg);
+  color: var(--success-soft-text);
+}
+
+.admin-audit-page .admin-audit-stat-icon--pending {
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text);
+}
+
+.admin-audit-page .admin-audit-stat-value {
+  color: var(--on-surface);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.admin-audit-page .admin-audit-stat-label {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ==================== Filter & Action Toolbar ==================== */
+.admin-audit-page .admin-audit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-audit-page .admin-audit-toolbar-left,
+.admin-audit-page .admin-audit-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.admin-audit-page .admin-audit-toolbar-left {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* Search Pill */
+.admin-audit-page .admin-audit-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-width: 400px;
+  min-width: 0;
+}
+
+.admin-audit-page .admin-audit-search-icon {
+  position: absolute;
+  left: 0.875rem;
+  color: var(--on-surface-variant);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.admin-audit-page .admin-audit-search-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.4375rem 2.25rem 0.4375rem 2.5rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  transition: background-color var(--transition-state), border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.admin-audit-page .admin-audit-search-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  background: var(--surface-container-lowest);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-audit-page .admin-audit-search-clear {
+  position: absolute;
+  right: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-search-clear:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.admin-audit-page .admin-audit-search-clear:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* Popover Dropdown Pills */
+.admin-audit-page .admin-audit-dropdown-wrap {
+  position: relative;
+}
+
+.admin-audit-page .admin-audit-dropdown-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 40px;
+  max-width: 240px;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-dropdown-btn:hover:not(.is-active) {
+  border-color: var(--outline);
+  background: var(--surface-container-low);
+}
+
+.admin-audit-page .admin-audit-dropdown-btn:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-audit-page .admin-audit-dropdown-btn.is-active {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+}
+
+.admin-audit-page .admin-audit-dropdown-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--on-surface-variant);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.admin-audit-page .admin-audit-dropdown-btn.is-active .admin-audit-dropdown-title {
+  color: var(--primary-soft-text);
+}
+
+.admin-audit-page .admin-audit-dropdown-sub {
+  max-width: 190px;
+  color: var(--on-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-audit-page .admin-audit-popover {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 220px;
+  max-width: 320px;
+  max-height: 280px;
+  padding: var(--spacing-xs);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-lowest);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+}
+
+.admin-audit-page .admin-audit-dropdown-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.4375rem 0.6875rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-dropdown-item:hover:not(.is-selected) {
+  background: var(--surface-container-low);
+}
+
+.admin-audit-page .admin-audit-dropdown-item:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.admin-audit-page .admin-audit-dropdown-item.is-selected {
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Advanced Filters Toggle */
+.admin-audit-page .admin-audit-advanced-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 40px;
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface-variant);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-advanced-btn:hover:not(.is-active) {
+  border-color: var(--outline);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+}
+
+.admin-audit-page .admin-audit-advanced-btn:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-audit-page .admin-audit-advanced-btn.is-active {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+}
+
+.admin-audit-page .admin-audit-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-bold);
+}
+
+/* ==================== Advanced Filters Panel ==================== */
+.admin-audit-page .admin-audit-advanced-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-audit-page .admin-audit-advanced-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+}
+
+.admin-audit-page .admin-audit-advanced-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.admin-audit-page .admin-audit-advanced-label {
+  min-width: 140px;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-audit-page .admin-audit-advanced-select {
+  max-width: 220px;
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+}
+
+.admin-audit-page .admin-audit-advanced-select:focus {
+  border-color: var(--primary-color);
+  background-color: var(--surface-container-lowest);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-audit-page .admin-audit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.admin-audit-page .admin-audit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-chip:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-audit-page .admin-audit-chip.is-active {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-page .admin-audit-chip input {
+  margin: 0;
+  accent-color: var(--primary-color);
+}
+
+.admin-audit-page .admin-audit-muted-note {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+/* Course Listbox */
+.admin-audit-page .admin-audit-listbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-audit-page .admin-audit-listbox .form-control {
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+}
+
+.admin-audit-page .admin-audit-listbox .form-control:focus {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-audit-page .admin-audit-listbox-meta {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-audit-page .admin-audit-listbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.admin-audit-page .admin-audit-listbox-option {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--surface-container-lowest);
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-listbox-option:hover:not(.is-selected) {
+  border-color: var(--outline-variant);
+}
+
+.admin-audit-page .admin-audit-listbox-option.is-selected {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+}
+
+.admin-audit-page .admin-audit-listbox-option input {
+  margin: 0;
+  accent-color: var(--primary-color);
+  flex-shrink: 0;
+}
+
+.admin-audit-page .admin-audit-listbox-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  font-size: var(--font-size-xs);
+}
+
+.admin-audit-page .admin-audit-listbox-name {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-page .admin-audit-listbox-code {
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-page .admin-audit-listbox-dept {
+  color: var(--on-surface-variant);
+}
+
+.admin-audit-page .admin-audit-advanced-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--spacing-xs);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+/* ==================== Shared Audit Data Table Card ==================== */
+.admin-audit-page .admin-audit-table-card {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  overflow: hidden;
+}
+
+.admin-audit-page .admin-audit-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-audit-page .admin-audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.admin-audit-page .admin-audit-table thead th {
+  padding: 0.875rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-audit-page .admin-audit-table thead th.text-center,
+.admin-audit-page .admin-audit-table .admin-audit-cell-center {
+  text-align: center;
+}
+
+.admin-audit-page .admin-audit-table tbody td {
+  padding: 0.875rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  color: var(--on-surface);
+  vertical-align: middle;
+}
+
+.admin-audit-page .admin-audit-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-audit-page .admin-audit-table tbody tr {
+  transition: background-color var(--transition-state);
+}
+
+.admin-audit-page .admin-audit-table tbody tr:hover {
+  background: var(--surface-container-low);
+}
+
+.admin-audit-page .admin-audit-muted {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-audit-page .admin-audit-id-text {
+  color: var(--on-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-audit-page .admin-audit-election-title {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-page .admin-audit-timestamp {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+/* Student Identity Cell (Receipt Audit) */
+.admin-audit-page .admin-audit-user-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.admin-audit-page .admin-audit-avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  flex-shrink: 0;
+}
+
+.admin-audit-page .admin-audit-user-name {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.admin-audit-page .admin-audit-user-id {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+/* Masked Code / Hash Reveal Cell */
+.admin-audit-page .admin-audit-code-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.admin-audit-page .admin-audit-masked-code {
+  padding: 0.1875rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-audit-page .admin-audit-icon-btn {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0.25rem 0.4375rem;
+}
+
+/* Semantic Status Pills */
+.admin-audit-page .admin-audit-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.6875rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.admin-audit-page .admin-audit-status--success {
+  border: 1px solid var(--success-soft-border);
+  background: var(--success-soft-bg);
+  color: var(--success-soft-text);
+}
+
+.admin-audit-page .admin-audit-status--warning {
+  border: 1px solid var(--warning-soft-border);
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text);
+}
+
+.admin-audit-page .admin-audit-status--danger {
+  border: 1px solid var(--danger-soft-border);
+  background: var(--danger-soft-bg);
+  color: var(--danger-soft-text);
+}
+
+.admin-audit-page .admin-audit-status--neutral {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+
+/* ==================== Shared Table Pagination Footer ==================== */
+.admin-audit-page .admin-audit-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-audit-page .admin-audit-pagination-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-page .admin-audit-pagination-range {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+}
+
+.admin-audit-page .admin-audit-pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.admin-audit-page .admin-audit-page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.admin-audit-page .admin-audit-page-size-label {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-audit-page .admin-audit-page-size .form-select {
+  width: auto;
+  min-width: 4.5rem;
+  padding: 0.3125rem 1.75rem 0.3125rem 0.6875rem;
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-page .admin-audit-page-size .form-select:focus {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+/* ==================== Empty State Card ==================== */
+.admin-audit-page .admin-audit-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-audit-page .admin-audit-empty-icon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  margin-bottom: var(--spacing-xs);
+}
+
+.admin-audit-page .admin-audit-empty-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-page .admin-audit-empty-text {
+  max-width: 440px;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+/* ==================== Sensitive Value Reveal Modal ==================== */
+.admin-audit-modal .modal-content {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+}
+
+.admin-audit-modal .modal-header {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-audit-modal .modal-title {
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-audit-modal .modal-body {
+  padding: var(--spacing-lg);
+}
+
+.admin-audit-modal .modal-footer {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-audit-modal .admin-audit-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.admin-audit-modal .admin-audit-reveal-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-audit-modal .admin-audit-reveal-label {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-audit-modal .admin-audit-reveal-code {
+  display: block;
+  padding: 0.75rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-md);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  word-break: break-all;
+}
+
+/* ==================== Responsive Breakpoints ==================== */
+@media (max-width: 992px) {
+  .admin-audit-page .admin-audit-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-audit-page .admin-audit-toolbar-right {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-audit-page .admin-audit-search {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  .admin-audit-page .admin-audit-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 576px) {
+  .admin-audit-page .admin-audit-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-audit-page .admin-audit-stat-card,
+  .admin-audit-page .admin-audit-advanced-panel {
+    padding: var(--spacing-md);
+  }
+
+  .admin-audit-page .admin-audit-table thead th,
+  .admin-audit-page .admin-audit-table tbody td {
+    padding: 0.6875rem 0.75rem;
+  }
+
+  .admin-audit-page .admin-audit-pagination {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--spacing-md);
+  }
+
+  .admin-audit-page .admin-audit-pagination-controls {
+    justify-content: space-between;
+  }
+}

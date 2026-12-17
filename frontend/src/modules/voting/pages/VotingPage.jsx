@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { Card, Button, Alert, LoadingSpinner, EmptyState, Modal } from '../../../components/common';
+import { Alert, Button, EmptyState, Icon, LoadingSpinner, Modal, PageHeader } from '../../../components/common';
 import { electionService, candidateService, votingService, authService } from '../../../services';
 import { formatDate } from '../../../utils/formatters';
 import { useAuth } from '../../../hooks/useAuth';
@@ -221,13 +221,16 @@ const VotingPage = () => {
   if (hasVoted && !isPreview) {
     return (
       <Container>
-        <EmptyState
-          icon="fas fa-check-circle"
-          title="You've Already Voted"
-          message="You have already cast your vote in this election. Thank you for participating!"
-          actionText="View My Votes"
-          onAction={() => navigate('/my-votes')}
-        />
+        <div className="voting-ballot">
+          <PageHeader title="Voting Ballot" icon={<Icon name="vote" size={22} />} />
+          <EmptyState
+            icon="fas fa-check-circle"
+            title="You've Already Voted"
+            message="You have already cast your vote in this election. Thank you for participating!"
+            actionText="View My Votes"
+            onAction={() => navigate('/my-votes')}
+          />
+        </div>
       </Container>
     );
   }
@@ -235,8 +238,11 @@ const VotingPage = () => {
   if (error && !election) {
     return (
       <Container>
-        <Alert variant="danger">{error}</Alert>
-        <Button onClick={() => navigate('/elections')}>Back to Elections</Button>
+        <div className="voting-ballot">
+          <PageHeader title="Cast Your Vote" icon={<Icon name="vote" size={22} />} />
+          <Alert variant="danger" className="voting-ballot-alert">{error}</Alert>
+          <Button className="voting-ballot-primary" onClick={() => navigate('/elections')}>Back to Elections</Button>
+        </div>
       </Container>
     );
   }
@@ -244,179 +250,182 @@ const VotingPage = () => {
   if (success) {
     return (
       <Container>
-        <Card className="text-center">
-          <i className="fas fa-check-circle text-success voting-success-icon"></i>
-          <h2 className="mt-3 mb-3">Vote Submitted Successfully!</h2>
-          <p className="text-muted mb-3">Your vote has been securely recorded.</p>
-          {receipt && (
-            <div className="alert alert-info">
-              <strong>Receipt Code:</strong> {receipt}
-              <p className="small mb-0 mt-2">Save this code to verify your vote later.</p>
-            </div>
-          )}
-          <p className="text-muted">Redirecting to your votes...</p>
-        </Card>
+        <div className="voting-ballot">
+          <PageHeader title="Vote Submitted Successfully!" icon={<Icon name="checkCircle" size={22} />} />
+          <section className="voting-ballot-success" role="status">
+            <p>Your vote has been securely recorded.</p>
+            {receipt && (
+              <div className="voting-ballot-receipt">
+                <strong>Receipt Code:</strong> <code>{receipt}</code>
+                <p>Save this code to verify your vote later.</p>
+              </div>
+            )}
+            <p>Redirecting to your votes...</p>
+          </section>
+        </div>
       </Container>
     );
   }
 
   const candidatesByPosition = groupCandidatesByPosition();
+  const hasCandidates = Object.keys(candidatesByPosition).length > 0;
 
   return (
     <Container>
-      <div className="mb-4">
-        <h1>
-          <i className="fas fa-vote-yea me-2 text-success"></i>
-          Cast Your Vote
-        </h1>
-        <h4 className="text-muted">{election?.title}</h4>
-        <p className="text-muted small">
-          <i className="fas fa-calendar-alt me-1"></i>
-          Voting ends: {formatDate(election?.end_date, 'datetime')}
-        </p>
+      <div className="voting-ballot">
+        <PageHeader
+          title="Cast Your Vote"
+          subtitle={election?.title}
+          icon={<Icon name="vote" size={22} />}
+          actions={(
+            <p className="voting-ballot-deadline">
+              <Icon name="calendar" size={16} />
+              <span>Voting ends: {formatDate(election?.end_date, 'datetime')}</span>
+            </p>
+          )}
+        />
         {isPreview && (
-          <Alert variant="warning" className="mt-2">
-            <i className="fas fa-eye me-2"></i>
+          <Alert variant="warning" className="voting-ballot-alert" icon="fas fa-eye">
             Preview Mode (Admin): You can review the ballot layout, but submission is disabled.
           </Alert>
         )}
         {!election?.is_active_now && isAdminBypassActive && (
-          <Alert variant="warning" className="mt-2">
-            <i className="fas fa-exclamation-circle me-2"></i>
+          <Alert variant="warning" className="voting-ballot-alert">
             Admin Override: This election is currently inactive. Your test vote will still be recorded.
           </Alert>
         )}
-      </div>
 
-      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
+        {error && (
+          <Alert
+            variant="danger"
+            className="voting-ballot-alert"
+            dismissible={hasCandidates}
+            onClose={() => setError('')}
+          >
+            {error}
+          </Alert>
+        )}
 
-      {/* Profile Incomplete Warning */}
-      {!profileComplete && !isAdmin && (
-        <Alert variant="warning" className="mb-4 voting-alert-warning-custom">
-          <div className="d-flex align-items-start">
-            <i className="fas fa-exclamation-triangle me-2 mt-1 voting-alert-icon"></i>
-            <div className="voting-alert-content">
-              <strong>Profile Incomplete</strong>
-              <p className="mb-2 mt-2 voting-alert-text">
-                Please complete your profile with the following information before voting: <strong>{missingFields.join(', ')}</strong>
-              </p>
-              <Link 
-                to="/profile/edit" 
-                className="btn btn-sm voting-alert-link"
-              >
-                Complete Profile →
-              </Link>
-            </div>
-          </div>
-        </Alert>
-      )}
+        {!profileComplete && !isAdmin && (
+          <Alert variant="warning" className="voting-ballot-alert" icon="fas fa-exclamation-triangle">
+            <strong>Profile Incomplete</strong>
+            <p className="voting-alert-text">
+              Please complete your profile with the following information before voting: <strong>{missingFields.join(', ')}</strong>
+            </p>
+            <Link to="/profile/edit" className="voting-alert-link">
+              Complete Profile <Icon name="arrowRight" size={16} />
+            </Link>
+          </Alert>
+        )}
 
-      {/* Voting Instructions */}
-      <Alert variant="info" className="mb-4">
-        <i className="fas fa-info-circle me-2"></i>
-        <strong>Instructions:</strong> Select one candidate for each position. Once submitted, votes cannot be changed.
-      </Alert>
+        {(hasCandidates || !error) && (
+          <p className="voting-ballot-instructions">
+            Select one candidate for each position. Once submitted, votes cannot be changed.
+          </p>
+        )}
 
-      {/* Ballot */}
-      {Object.keys(candidatesByPosition).length > 0 ? (
-        <div className="mb-4">
-          {Object.entries(candidatesByPosition).map(([positionId, data]) => (
-            <Card key={positionId} className="mb-4">
-              <div className="mb-4 pb-3 border-bottom">
-                <h4 className="mb-0 voting-position-title">
+        {hasCandidates && (
+          <div className="voting-ballot-positions">
+            {Object.entries(candidatesByPosition).map(([positionId, data]) => (
+              <section key={positionId} className="voting-ballot-position" aria-labelledby={`ballot-position-${positionId}`}>
+                <h2 id={`ballot-position-${positionId}`} className="voting-position-title">
                   {data.position.name}
-                </h4>
-                <p className="text-muted small mb-0 mt-1">Select one candidate</p>
-              </div>
-              
-              <div className="d-grid gap-2">
-                {data.candidates.map(candidate => (
-                  <div 
-                    key={candidate.id}
-                    className={`p-3 border rounded voting-candidate-card ${
-                      votes[positionId] === candidate.id ? 'border-dark border-2 selected' : ''
-                    }`}
-                    onClick={() => handleVoteChange(positionId, candidate.id)}
-                  >
-                    <div className="form-check d-flex align-items-center">
-                      <input
-                        type="radio"
-                        className="form-check-input mt-0 voting-radio-input"
-                        name={`position-${positionId}`}
-                        id={`candidate-${candidate.id}`}
-                        checked={votes[positionId] === candidate.id}
-                        onChange={() => handleVoteChange(positionId, candidate.id)}
-                      />
-                      <div className="voting-candidate-avatar ms-3">
-                        {candidate.photo_url ? (
-                          <img
-                            src={candidate.photo_url}
-                            alt={`${candidate.user?.first_name || ''} ${candidate.user?.last_name || ''}`}
-                            className="voting-candidate-avatar-img"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                              const fallback = e.currentTarget.parentElement.querySelector('.voting-candidate-avatar-initials');
-                              if (fallback) fallback.style.display = 'flex';
-                            }}
-                          />
-                        ) : null}
-                        <span
-                          className="voting-candidate-avatar-initials"
-                          style={{ display: candidate.photo_url ? 'none' : 'flex' }}
-                        >
-                          {candidate.user?.first_name?.[0]?.toUpperCase() || 'C'}
-                        </span>
-                      </div>
-                      <label className="form-check-label w-100 ms-3 voting-candidate-label" htmlFor={`candidate-${candidate.id}`}>
-                        <div className="fw-semibold voting-candidate-name">
-                          {candidate.user?.first_name} {candidate.user?.last_name}
-                        </div>
-                        {candidate.party && (
-                          <div className="small mt-1 voting-candidate-party">
-                            {candidate.party.name}
-                          </div>
-                        )}
-                      </label>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          icon="fas fa-inbox"
-          title="No Candidates Available"
-          message="There are no candidates registered for this election yet."
-        />
-      )}
+                </h2>
 
-      {/* Submit Button */}
-      {Object.keys(candidatesByPosition).length > 0 && (
-        <div className="d-flex gap-2 justify-content-center">
-          <Button 
-            variant="secondary" 
-            onClick={() => navigate(`/elections/${id}`)}
-          >
-            Cancel
-          </Button>
-          <Button 
-            variant="success" 
-            size="lg"
-            onClick={isPreview ? () => setError('Submission is disabled in preview mode.') : handleSubmit}
-            disabled={isPreview || Object.keys(votes).length === 0 || (!isAdmin && !profileComplete)}
-            title={!isAdmin && !profileComplete ? 'Please complete your profile before voting' : ''}
-          >
-            <i className="fas fa-paper-plane me-2"></i>
-            Submit Ballot
-          </Button>
-        </div>
-      )}
+                <div className="voting-ballot-candidates" role="radiogroup" aria-labelledby={`ballot-position-${positionId}`}>
+                  {data.candidates.map(candidate => (
+                    <div
+                      key={candidate.id}
+                      className={`voting-candidate-card ${
+                        votes[positionId] === candidate.id ? 'selected' : ''
+                      }`}
+                      onClick={() => handleVoteChange(positionId, candidate.id)}
+                    >
+                      <div className="voting-candidate-content">
+                        <input
+                          type="radio"
+                          className="form-check-input voting-radio-input"
+                          name={`position-${positionId}`}
+                          id={`candidate-${candidate.id}`}
+                          checked={votes[positionId] === candidate.id}
+                          onChange={() => handleVoteChange(positionId, candidate.id)}
+                        />
+                        <div className="voting-candidate-avatar" aria-hidden="true">
+                          {candidate.photo_url ? (
+                            <img
+                              src={candidate.photo_url}
+                              alt={`${candidate.user?.first_name || ''} ${candidate.user?.last_name || ''}`}
+                              className="voting-candidate-avatar-img"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                                const fallback = e.currentTarget.parentElement.querySelector('.voting-candidate-avatar-initials');
+                                if (fallback) fallback.style.display = 'flex';
+                              }}
+                            />
+                          ) : null}
+                          <span
+                            className="voting-candidate-avatar-initials"
+                            style={{ display: candidate.photo_url ? 'none' : 'flex' }}
+                          >
+                            {candidate.user?.first_name?.[0]?.toUpperCase() || 'C'}
+                          </span>
+                        </div>
+                        <label className="form-check-label voting-candidate-label" htmlFor={`candidate-${candidate.id}`}>
+                          <span className="voting-candidate-name">
+                            {candidate.user?.first_name} {candidate.user?.last_name}
+                          </span>
+                          {candidate.party && (
+                            <span className="voting-candidate-party">
+                              {candidate.party.name}
+                            </span>
+                          )}
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+
+        {!hasCandidates && !error && (
+          <EmptyState
+            icon="fas fa-inbox"
+            title="No Candidates Available"
+            message="There are no candidates registered for this election yet."
+          />
+        )}
+
+        {/* Submit Button */}
+        {hasCandidates && (
+          <div className="voting-ballot-actions">
+            <Button
+              variant="secondary"
+              onClick={() => navigate(`/elections/${id}`)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="success"
+              size="lg"
+              className="voting-ballot-primary"
+              onClick={isPreview ? () => setError('Submission is disabled in preview mode.') : handleSubmit}
+              disabled={isPreview || Object.keys(votes).length === 0 || (!isAdmin && !profileComplete)}
+              title={!isAdmin && !profileComplete ? 'Please complete your profile before voting' : ''}
+            >
+              <Icon name="check" size={18} />
+              Submit Ballot
+            </Button>
+          </div>
+        )}
+      </div>
 
       {/* Confirmation Modal */}
       <Modal
         show={showConfirmModal}
+        className="voting-ballot-confirmation"
+        aria-label="Confirm Your Vote"
         onHide={() => setShowConfirmModal(false)}
         title="Confirm Your Vote"
         confirmText="Submit Vote"
@@ -425,24 +434,23 @@ const VotingPage = () => {
         confirmVariant="success"
         confirmLoading={submitting}
       >
-        <Alert variant="warning">
-          <i className="fas fa-exclamation-triangle me-2"></i>
+        <Alert variant="warning" className="voting-ballot-alert" icon="fas fa-exclamation-triangle">
           <strong>Important:</strong> Once submitted, your vote cannot be changed. Please review your selections carefully.
         </Alert>
-        
-        <h6 className="mb-3">Your Selections:</h6>
-        {Object.entries(votes).map(([positionId, candidateId]) => {
-          const positionData = candidatesByPosition[positionId];
-          const selectedCandidate = positionData?.candidates.find(c => c.id === candidateId);
-          return (
-            <div key={positionId} className="mb-2">
-              <strong>{positionData?.position.name}:</strong>
-              <span className="ms-2">
-                {selectedCandidate?.user?.first_name} {selectedCandidate?.user?.last_name}
-              </span>
-            </div>
-          );
-        })}
+
+        <h2 className="voting-ballot-selections-title">Your Selections:</h2>
+        <dl className="voting-ballot-selections">
+          {Object.entries(votes).map(([positionId, candidateId]) => {
+            const positionData = candidatesByPosition[positionId];
+            const selectedCandidate = positionData?.candidates.find(c => c.id === candidateId);
+            return (
+              <div key={positionId}>
+                <dt>{positionData?.position.name}</dt>
+                <dd>{selectedCandidate?.user?.first_name} {selectedCandidate?.user?.last_name}</dd>
+              </div>
+            );
+          })}
+        </dl>
       </Modal>
     </Container>
   );

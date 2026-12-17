@@ -1,0 +1,801 @@
+/**
+ * Admin Applications Stylesheet
+ * Material 3 tonal surface design for ApplicationsListPage and ApplicationReviewPage
+ * Scoped strictly under .admin-applications-page, .admin-review-page, and .admin-applications-modal
+ */
+
+/* ==================== Shared Page Layout ==================== */
+.admin-applications-page,
+.admin-review-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-bottom: var(--spacing-2xl);
+}
+
+.admin-applications-page .app-page-header,
+.admin-review-page .app-page-header {
+  margin-bottom: 0;
+}
+
+/* ==================== Shared Semantic Status Pills ==================== */
+.admin-applications-page .admin-app-status,
+.admin-review-page .admin-app-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6875rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.admin-applications-page .admin-app-status--warning,
+.admin-review-page .admin-app-status--warning {
+  border: 1px solid var(--warning-soft-border);
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text);
+}
+
+.admin-applications-page .admin-app-status--success,
+.admin-review-page .admin-app-status--success {
+  border: 1px solid var(--success-soft-border);
+  background: var(--success-soft-bg);
+  color: var(--success-soft-text);
+}
+
+.admin-applications-page .admin-app-status--danger,
+.admin-review-page .admin-app-status--danger {
+  border: 1px solid var(--danger-soft-border);
+  background: var(--danger-soft-bg);
+  color: var(--danger-soft-text);
+}
+
+.admin-applications-page .admin-app-status--neutral,
+.admin-review-page .admin-app-status--neutral {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+
+/* ==================== Applications List: Toolbar ==================== */
+.admin-applications-page .admin-apps-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.admin-applications-page .admin-apps-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+  max-width: 440px;
+  min-width: 0;
+}
+
+.admin-applications-page .admin-apps-search-icon {
+  position: absolute;
+  left: 0.875rem;
+  color: var(--on-surface-variant);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.admin-applications-page .admin-apps-search-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 2.25rem 0.5rem 2.5rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  transition: border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-applications-page .admin-apps-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.admin-applications-page .admin-apps-search-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-applications-page .admin-apps-search-clear {
+  position: absolute;
+  right: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-applications-page .admin-apps-search-clear:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.admin-applications-page .admin-apps-search-clear:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.admin-applications-page .admin-apps-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.admin-applications-page .admin-apps-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 38px;
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface-variant);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--transition-state), border-color var(--transition-state), color var(--transition-state);
+}
+
+.admin-applications-page .admin-apps-filter-btn:hover:not(.active) {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+}
+
+.admin-applications-page .admin-apps-filter-btn:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.admin-applications-page .admin-apps-filter-btn.active {
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-applications-page .admin-apps-filter-btn--all.active {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft-bg);
+  color: var(--primary-soft-text);
+}
+
+.admin-applications-page .admin-apps-filter-btn--pending.active {
+  border-color: var(--warning-soft-border);
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text);
+}
+
+.admin-applications-page .admin-apps-filter-btn--approved.active {
+  border-color: var(--success-soft-border);
+  background: var(--success-soft-bg);
+  color: var(--success-soft-text);
+}
+
+.admin-applications-page .admin-apps-filter-btn--rejected.active {
+  border-color: var(--danger-soft-border);
+  background: var(--danger-soft-bg);
+  color: var(--danger-soft-text);
+}
+
+.admin-applications-page .admin-apps-filter-count {
+  padding: 0.0625rem 0.4375rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: inherit;
+  font-size: var(--font-size-xs);
+}
+
+.admin-applications-page .admin-apps-filter-btn.active .admin-apps-filter-count {
+  background: var(--surface-container-lowest);
+}
+
+/* ==================== Applications List: Cards Grid ==================== */
+.admin-applications-page .admin-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.admin-applications-page .admin-app-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  transition: border-color var(--transition-state), box-shadow var(--transition-state);
+}
+
+.admin-applications-page .admin-app-card:hover {
+  border-color: var(--outline-variant);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-applications-page .admin-app-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.admin-applications-page .admin-app-card-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-applications-page .admin-app-avatar {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: var(--font-display);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.admin-applications-page .admin-app-identity-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-applications-page .admin-app-name {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.admin-applications-page .admin-app-email {
+  margin: 0.125rem 0 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-applications-page .admin-app-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: 0.75rem var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-applications-page .admin-app-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+}
+
+.admin-applications-page .admin-app-meta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--on-surface-variant);
+  font-weight: var(--font-weight-medium);
+  flex-shrink: 0;
+}
+
+.admin-applications-page .admin-app-meta-value {
+  color: var(--on-surface);
+  font-weight: var(--font-weight-semibold);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.admin-applications-page .admin-app-manifesto {
+  display: -webkit-box;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.admin-applications-page .admin-app-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: var(--spacing-md);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+/* ==================== Applications List: Pagination Bar ==================== */
+.admin-applications-page .admin-apps-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-applications-page .admin-apps-pagination-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-applications-page .admin-apps-pagination-range {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+}
+
+.admin-applications-page .admin-apps-pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.admin-applications-page .admin-apps-page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-left: var(--spacing-xs);
+}
+
+.admin-applications-page .admin-apps-page-size-label {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-applications-page .admin-apps-page-size .form-select {
+  width: auto;
+  min-width: 4.75rem;
+  padding: 0.3125rem 1.75rem 0.3125rem 0.6875rem;
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  background-color: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-applications-page .admin-apps-page-size .form-select:focus {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+/* ==================== Applications List: Empty State ==================== */
+.admin-applications-page .admin-apps-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-applications-page .admin-apps-empty-icon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  margin-bottom: var(--spacing-xs);
+}
+
+.admin-applications-page .admin-apps-empty-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-applications-page .admin-apps-empty-text {
+  max-width: 420px;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+/* ==================== Application Review Page ==================== */
+.admin-review-page .admin-review-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-review-page .admin-review-candidate {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.admin-review-page .admin-review-avatar-photo {
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.admin-review-page .admin-review-avatar-initials {
+  display: grid;
+  width: 4.5rem;
+  height: 4.5rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
+}
+
+.admin-review-page .admin-review-candidate-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-review-page .admin-review-candidate-name {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.admin-review-page .admin-review-candidate-email {
+  margin: var(--spacing-xs) 0 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.admin-review-page .admin-review-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--spacing-sm);
+}
+
+.admin-review-page .admin-review-meta-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  min-width: 0;
+}
+
+.admin-review-page .admin-review-meta-label {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-review-page .admin-review-meta-value {
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* Action Bar */
+.admin-review-page .admin-review-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-low);
+}
+
+.admin-review-page .admin-review-action-copy {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-review-page .admin-review-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* Content Sections (Manifesto, Photo, Review Notes) */
+.admin-review-page .admin-review-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-review-page .admin-review-section-heading {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.admin-review-page .admin-review-content-box {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-review-page .admin-review-empty-text {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+.admin-review-page .admin-review-photo-frame {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.admin-review-page .admin-review-photo-img {
+  max-width: 100%;
+  max-height: 420px;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  object-fit: contain;
+  background: var(--surface-container-low);
+}
+
+.admin-review-page .admin-review-reviewer-meta {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-review-page .admin-review-reviewer-meta strong {
+  color: var(--on-surface);
+}
+
+.admin-review-page .admin-review-error-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+/* ==================== Review Confirmation Modal ==================== */
+.admin-applications-modal .modal-content {
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+}
+
+.admin-applications-modal .modal-header {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-applications-modal .modal-title {
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-applications-modal .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+}
+
+.admin-applications-modal .modal-footer {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-applications-modal .admin-applications-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.admin-applications-modal .admin-applications-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.admin-applications-modal .admin-applications-modal-field .form-label {
+  margin-bottom: 0;
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-applications-modal .admin-applications-modal-field .form-control {
+  border-color: rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+}
+
+.admin-applications-modal .admin-applications-modal-field .form-control:focus {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-applications-modal .admin-applications-modal-required {
+  margin-left: 0.1875rem;
+  color: var(--danger-color);
+}
+
+.admin-applications-modal .admin-applications-modal-help {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-applications-modal .admin-applications-modal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-applications-modal .admin-applications-modal-summary strong {
+  color: var(--on-surface);
+}
+
+/* ==================== Responsive Breakpoints ==================== */
+@media (max-width: 992px) {
+  .admin-applications-page .admin-apps-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-applications-page .admin-apps-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-applications-page .admin-apps-search {
+    max-width: none;
+    flex: 1 1 auto;
+  }
+
+  .admin-review-page .admin-review-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-review-page .admin-review-action-buttons {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 576px) {
+  .admin-applications-page .admin-app-card,
+  .admin-applications-page .admin-apps-pagination,
+  .admin-review-page .admin-review-summary-card,
+  .admin-review-page .admin-review-section {
+    padding: var(--spacing-md);
+  }
+
+  .admin-applications-page .admin-app-meta-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+
+  .admin-applications-page .admin-app-meta-value {
+    text-align: left;
+  }
+
+  .admin-applications-page .admin-apps-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-applications-page .admin-apps-pagination-controls {
+    justify-content: space-between;
+  }
+
+  .admin-review-page .admin-review-candidate {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-applications-modal .admin-applications-modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

@@ -15,6 +15,12 @@
   --primary-color: #0b6e3b;
   --primary-hover: #075a30;
   --primary-active: #054020;
+  --primary-rgb: 11, 110, 59;
+  --primary-hover-rgb: 7, 90, 48;
+  --secondary-color: var(--brand-yellow);
+  --secondary-hover: var(--brand-yellow-dark);
+  --secondary-rgb: 244, 204, 92;
+  --accent-color: var(--brand-yellow);
   --success-color: #10b981;
   --success-hover: #059669;
 
@@ -84,14 +90,36 @@
   --gray-900: #0f172a;
   --black: #000000;
   
+  /* Material 3 Tonal Surface & Container Tokens */
+  --surface: #f8faf6;
+  --surface-dim: #d9dbd7;
+  --surface-bright: #ffffff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f2f4f0;
+  --surface-container: #edeeea;
+  --surface-container-high: #e7e9e5;
+  --surface-container-highest: #e1e3df;
+  --surface-variant: #dce5dd;
+  --on-surface: #191c1a;
+  --on-surface-variant: #404943;
+  --outline: #707973;
+  --outline-variant: #c0c9c1;
+  --primary-container: #114b33;
+  --on-primary-container: #c3fedc;
+  --gold-badge-bg: #fef3c7;
+  --gold-badge-text: #78350f;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
   /* Semantic Colors */
-  --light-bg: var(--gray-50);
-  --card-bg: var(--white);
-  --text-primary: var(--gray-900);
-  --text-secondary: var(--gray-600);
+  --light-bg: var(--surface);
+  --card-bg: var(--surface-container-lowest);
+  --text-primary: var(--on-surface);
+  --text-secondary: var(--on-surface-variant);
   --text-muted: var(--gray-500);
-  --border-color: var(--gray-300);
-  --border-color-hover: var(--gray-300);
+  --border-color: var(--outline-variant);
+  --border-color-hover: var(--outline);
+  --focus-ring: 0 0 0 0.2rem rgba(var(--primary-rgb), 0.25);
   
   /* Shadows */
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -101,6 +129,7 @@
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   
   /* Transitions */
+  --transition-state: 120ms ease-out;
   --transition-fast: 150ms ease-in-out;
   --transition-base: 250ms ease-in-out;
   --transition-slow: 350ms ease-in-out;
@@ -122,8 +151,9 @@
   --spacing-2xl: 3rem;
   
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Monaco', 'Courier New', monospace;
+  --font-display: 'Rubik', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', Arial, sans-serif;
+  --font-mono: 'Spline Sans Mono', 'Monaco', 'Courier New', monospace;
   
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -152,5 +182,14 @@
   --z-popover: 1060;
   --z-tooltip: 1070;
 }
+
+/**
+ * Canonical Responsive Breakpoints (aligned with Bootstrap 5)
+ * Use these breakpoints consistently across all CSS media queries:
+ *   sm: 576px  (landscape phones and up)
+ *   md: 768px  (tablets and up)
+ *   lg: 992px  (desktops and up)
+ *   xl: 1200px (large desktops and up)
+ */
 
 

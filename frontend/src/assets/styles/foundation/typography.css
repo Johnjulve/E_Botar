@@ -15,7 +15,7 @@ body {
   font-size: var(--font-size-base);
   line-height: var(--line-height-normal);
   color: var(--text-primary);
-  background: linear-gradient(135deg, var(--gray-50) 0%, var(--gray-200) 100%);
+  background-color: var(--surface);
   min-height: 100vh;
 }
 
@@ -25,6 +25,20 @@ h1, h2, h3, h4, h5, h6 {
   line-height: var(--line-height-tight);
   color: var(--text-primary);
   margin-bottom: var(--spacing-md);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+h4, h5, h6 {
+  font-family: var(--font-sans);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 h1 { font-size: var(--font-size-4xl); }

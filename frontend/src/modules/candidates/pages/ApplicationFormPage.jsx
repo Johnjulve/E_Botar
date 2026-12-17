@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Container } from '../../../components/layout';
-import { LoadingSpinner } from '../../../components/common';
+import { Icon, LoadingSpinner, PageHeader } from '../../../components/common';
 import { candidateService, electionService, authService } from '../../../services';
 import { useAuth } from '../../../hooks/useAuth';
 import { isValidFileSize, isValidFileType } from '../../../utils/validators';
@@ -226,227 +226,223 @@ const ApplicationFormPage = () => {
     return <LoadingSpinner fullScreen text="Loading application form..." />;
   }
 
-  if (success) {
-    return (
-      <div className="application-form-page">
-        <Container>
-          <div className="success-state">
-            <div className="success-icon">
-              <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                <polyline points="22 4 12 14.01 9 11.01"/>
-              </svg>
-            </div>
-            <h2>Application Submitted!</h2>
-            <p>Your candidate application has been submitted for review.</p>
-            <p>Redirecting to your applications...</p>
-          </div>
-        </Container>
-      </div>
-    );
-  }
+  const positionHelp = !formData.election
+    ? 'Please select an election first'
+    : (positions.length === 0 && !errors.position && 'No positions available for the selected election.');
 
   return (
     <div className="application-form-page">
       <Container>
         <div className="form-container">
-          <div className="form-card">
-            <h2>Candidate Application</h2>
-
-            {!profileComplete && (
-              <div className="alert-message warning">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                  <line x1="12" y1="9" x2="12" y2="13"/>
-                  <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-                <div className="alert-message-content">
-                  <strong>Profile Incomplete</strong>
-                  <p>
-                    Please complete your profile with the following information before applying: <strong>{missingFields.join(', ')}</strong>
-                  </p>
-                  <Link 
-                    to="/profile/edit" 
-                    className="alert-message-link"
-                  >
-                    Complete Profile →
-                  </Link>
+          <PageHeader title="Candidate Application" icon={<Icon name="fileText" size={22} />} />
+          {success ? (
+            <div className="success-state" role="status">
+              <div className="success-icon">
+                <Icon name="checkCircle" size={28} />
+              </div>
+              <h2>Application Submitted</h2>
+              <p>Your candidate application has been submitted for review.</p>
+              <p>Redirecting to your applications...</p>
+            </div>
+          ) : (
+            <>
+              {!profileComplete && (
+                <div className="alert-message warning">
+                  <Icon name="alertTriangle" />
+                  <div className="alert-message-content">
+                    <strong>Profile Incomplete</strong>
+                    <p>
+                      Please complete your profile before applying. Missing information: <strong>{missingFields.join(', ')}</strong>
+                    </p>
+                    <Link to="/profile/edit" className="alert-message-link">
+                      Complete Profile
+                      <Icon name="arrowRight" size={16} />
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {error && (
-              <div className="alert-message error">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="12" y1="8" x2="12" y2="12"/>
-                  <line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
-                <span>{error}</span>
-                <button onClick={() => setError('')} className="alert-close">×</button>
-              </div>
-            )}
-
-            {elections.length === 0 ? (
-              <div className="alert-message info">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="12" y1="16" x2="12" y2="12"/>
-                  <line x1="12" y1="8" x2="12.01" y2="8"/>
-                </svg>
-                <span>No upcoming elections available for applications at this time.</span>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit}>
-                {/* Election Selection */}
-                <div className="form-group">
-                  <label htmlFor="election" className="form-label">
-                    Election <span className="required">*</span>
-                  </label>
-                  <select
-                    id="election"
-                    name="election"
-                    className={`form-select ${errors.election ? 'error' : ''}`}
-                    value={formData.election}
-                    onChange={handleChange}
-                    disabled={submitting}
-                  >
-                    <option value="">Select Election</option>
-                    {elections.map(election => (
-                      <option key={election.id} value={election.id}>
-                        {election.title}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.election && <span className="form-error">{errors.election}</span>}
-                </div>
-
-                {/* Position Selection */}
-                <div className="form-group">
-                  <label htmlFor="position" className="form-label">
-                    Position <span className="required">*</span>
-                  </label>
-                  <select
-                    id="position"
-                    name="position"
-                    className={`form-select ${errors.position ? 'error' : ''}`}
-                    value={formData.position}
-                    onChange={handleChange}
-                    disabled={!formData.election || submitting || positions.length === 0}
-                  >
-                    <option value="">Select Position</option>
-                    {positions.map(position => (
-                      <option key={position.id} value={position.id}>
-                        {position.name}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.position && <span className="form-error">{errors.position}</span>}
-                  {!formData.election && (
-                    <span className="form-help">Please select an election first</span>
-                  )}
-                  {formData.election && positions.length === 0 && !errors.position && (
-                    <span className="form-help">No positions available for the selected election.</span>
+              {error && (
+                <div className="alert-message error">
+                  <Icon name="alertCircle" />
+                  <span className="alert-message-content" role="alert">{error}</span>
+                  {elections.length > 0 && (
+                    <button type="button" onClick={() => setError('')} className="alert-close" aria-label="Dismiss error">
+                      <Icon name="x" size={18} />
+                    </button>
                   )}
                 </div>
+              )}
 
-                {/* Party Selection */}
-                <div className="form-group">
-                  <label htmlFor="party" className="form-label">
-                    Party <span className="optional">(Optional)</span>
-                  </label>
-                  <select
-                    id="party"
-                    name="party"
-                    className="form-select"
-                    value={formData.party}
-                    onChange={handleChange}
-                    disabled={submitting}
-                  >
-                    <option value="">Independent (No Party)</option>
-                    {parties.map(party => (
-                      <option key={party.id} value={party.id}>
-                        {party.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {elections.length === 0 ? (
+                !error && (
+                  <section className="application-empty" aria-labelledby="application-empty-heading">
+                    <div className="application-empty-icon">
+                      <Icon name="calendar" size={24} />
+                    </div>
+                    <h2 id="application-empty-heading">No Upcoming Elections</h2>
+                    <p>There are no upcoming elections accepting candidate applications at this time.</p>
+                  </section>
+                )
+              ) : (
+                <form className="candidate-application-form" onSubmit={handleSubmit}>
+                  <section className="application-form-panel" aria-labelledby="application-election-heading">
+                    <h2 id="application-election-heading">Election Details</h2>
+                    <div className="application-form-fields">
+                      <div className="form-group">
+                        <label htmlFor="election" className="form-label">
+                          Election <span className="required" aria-hidden="true">*</span>
+                        </label>
+                        <select
+                          id="election"
+                          name="election"
+                          className={`form-select ${errors.election ? 'error' : ''}`}
+                          value={formData.election}
+                          onChange={handleChange}
+                          disabled={submitting}
+                          aria-required="true"
+                          aria-invalid={Boolean(errors.election)}
+                          aria-describedby={errors.election ? 'application-election-error' : undefined}
+                        >
+                          <option value="">Select Election</option>
+                          {elections.map(election => (
+                            <option key={election.id} value={election.id}>
+                              {election.title}
+                            </option>
+                          ))}
+                        </select>
+                        {errors.election && <span className="form-error" id="application-election-error">{errors.election}</span>}
+                      </div>
 
-                {/* Campaign Manifesto */}
-                <div className="form-group">
-                  <label htmlFor="manifesto" className="form-label">
-                    Campaign Manifesto <span className="required">*</span>
-                  </label>
-                  <textarea
-                    id="manifesto"
-                    name="manifesto"
-                    className={`form-textarea ${errors.manifesto ? 'error' : ''}`}
-                    rows="10"
-                    value={formData.manifesto}
-                    onChange={handleChange}
-                    placeholder="Share your vision, goals, and plans for the position you're running for..."
-                    disabled={submitting}
-                  />
-                  {errors.manifesto && <span className="form-error">{errors.manifesto}</span>}
-                  <span className="character-count">
-                    {formData.manifesto.length} / 100 minimum characters
-                  </span>
-                </div>
+                      <div className="form-group">
+                        <label htmlFor="position" className="form-label">
+                          Position <span className="required" aria-hidden="true">*</span>
+                        </label>
+                        <select
+                          id="position"
+                          name="position"
+                          className={`form-select ${errors.position ? 'error' : ''}`}
+                          value={formData.position}
+                          onChange={handleChange}
+                          disabled={!formData.election || submitting || positions.length === 0}
+                          aria-required="true"
+                          aria-invalid={Boolean(errors.position)}
+                          aria-describedby={errors.position ? 'application-position-error' : (positionHelp ? 'application-position-help' : undefined)}
+                        >
+                          <option value="">Select Position</option>
+                          {positions.map(position => (
+                            <option key={position.id} value={position.id}>
+                              {position.name}
+                            </option>
+                          ))}
+                        </select>
+                        {errors.position && <span className="form-error" id="application-position-error">{errors.position}</span>}
+                        {positionHelp && <span className="form-help" id="application-position-help">{positionHelp}</span>}
+                      </div>
 
-                {/* Photo Upload */}
-                <div className="form-group">
-                  <label htmlFor="photo" className="form-label">
-                    Candidate Photo <span className="optional">(Optional)</span>
-                  </label>
-                  <input
-                    type="file"
-                    id="photo"
-                    className={`form-input ${errors.photo ? 'error' : ''}`}
-                    accept="image/jpeg,image/jpg,image/png"
-                    onChange={handleFileChange}
-                    disabled={submitting}
-                  />
-                  {errors.photo && <span className="form-error">{errors.photo}</span>}
-                  <span className="form-help">
-                    Max file size: 5MB. Accepted formats: JPG, JPEG, PNG
-                  </span>
-                </div>
+                      <div className="form-group">
+                        <label htmlFor="party" className="form-label">
+                          Party <span className="optional">(Optional)</span>
+                        </label>
+                        <select
+                          id="party"
+                          name="party"
+                          className="form-select"
+                          value={formData.party}
+                          onChange={handleChange}
+                          disabled={submitting}
+                        >
+                          <option value="">Independent (No Party)</option>
+                          {parties.map(party => (
+                            <option key={party.id} value={party.id}>
+                              {party.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </section>
 
-                {/* Submit Buttons */}
-                <div className="form-actions">
-                  <button
-                    type="button"
-                    className="btn-cancel"
-                    onClick={() => navigate('/candidates')}
-                    disabled={submitting}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn-submit"
-                    disabled={submitting || !profileComplete}
-                    title={!profileComplete ? 'Please complete your profile before applying' : ''}
-                  >
-                    {submitting ? (
-                      <>
-                        <span className="spinner"></span>
-                        Submitting...
-                      </>
-                    ) : (
-                      <>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <line x1="22" y1="2" x2="11" y2="13"/>
-                          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                        </svg>
-                        Submit Application
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
+                  <section className="application-form-panel" aria-labelledby="application-campaign-heading">
+                    <h2 id="application-campaign-heading">Campaign Details</h2>
+                    <div className="form-group">
+                      <label htmlFor="manifesto" className="form-label">
+                        Campaign Manifesto <span className="required" aria-hidden="true">*</span>
+                      </label>
+                      <textarea
+                        id="manifesto"
+                        name="manifesto"
+                        className={`form-textarea ${errors.manifesto ? 'error' : ''}`}
+                        rows="10"
+                        value={formData.manifesto}
+                        onChange={handleChange}
+                        placeholder="Share your vision, goals, and plans for the position you're running for..."
+                        disabled={submitting}
+                        aria-required="true"
+                        aria-invalid={Boolean(errors.manifesto)}
+                        aria-describedby={errors.manifesto ? 'application-manifesto-error application-manifesto-count' : 'application-manifesto-count'}
+                      />
+                      <div className="manifesto-feedback">
+                        {errors.manifesto && <span className="form-error" id="application-manifesto-error">{errors.manifesto}</span>}
+                        <span className="character-count" id="application-manifesto-count">
+                          {formData.manifesto.length} characters (minimum 100)
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label htmlFor="photo" className="form-label">
+                        Candidate Photo <span className="optional">(Optional)</span>
+                      </label>
+                      <input
+                        type="file"
+                        id="photo"
+                        className={`form-input ${errors.photo ? 'error' : ''}`}
+                        accept="image/jpeg,image/jpg,image/png"
+                        onChange={handleFileChange}
+                        disabled={submitting}
+                        aria-invalid={Boolean(errors.photo)}
+                        aria-describedby={errors.photo ? 'application-photo-error application-photo-help' : 'application-photo-help'}
+                      />
+                      {errors.photo && <span className="form-error" id="application-photo-error">{errors.photo}</span>}
+                      <span className="form-help" id="application-photo-help">
+                        Max file size: 5MB. Accepted formats: JPG, JPEG, PNG
+                      </span>
+                    </div>
+                  </section>
+
+                  <div className="form-actions">
+                    <button
+                      type="button"
+                      className="btn-cancel"
+                      onClick={() => navigate('/candidates')}
+                      disabled={submitting}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn-submit"
+                      disabled={submitting || !profileComplete}
+                      title={!profileComplete ? 'Please complete your profile before applying' : ''}
+                    >
+                      {submitting ? (
+                        <>
+                          <span className="spinner" aria-hidden="true"></span>
+                          Submitting...
+                        </>
+                      ) : (
+                        <>
+                          Submit Application
+                          <Icon name="arrowRight" size={18} />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
         </div>
       </Container>
     </div>

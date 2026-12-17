@@ -4,11 +4,12 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Container } from '../../../components/layout';
-import { LoadingSpinner, Alert, Icon } from '../../../components/common';
-import { logService } from '../../../services';
-import { formatDate } from '../../../utils/formatters';
-import '../admin.css';
+import { Link } from 'react-router-dom';
+import { Container } from '../../../../components/layout';
+import { LoadingSpinner, Alert, Icon, PageHeader, Badge, Button } from '../../../../components/common';
+import { logService } from '../../../../services';
+import { formatDate } from '../../../../utils/formatters';
+import '../../styles/admin-logs.css';
 
 const defaultSummary = {
   total: 0,
@@ -266,12 +267,15 @@ const SystemLogsPage = () => {
     }
   };
 
-  const getLogColor = (type) => {
+  const getSeverityKey = (type) => {
     switch (type) {
-      case 'success': return { bg: 'rgba(34, 197, 94, 0.1)', color: '#166534', border: '#22c55e' };
-      case 'error': return { bg: 'rgba(239, 68, 68, 0.1)', color: '#991b1b', border: '#ef4444' };
-      case 'warning': return { bg: 'rgba(234, 179, 8, 0.1)', color: '#b45309', border: '#eab308' };
-      default: return { bg: 'rgba(59, 130, 246, 0.1)', color: '#1e40af', border: '#3b82f6' };
+      case 'success':
+      case 'error':
+      case 'warning':
+      case 'info':
+        return type;
+      default:
+        return 'info';
     }
   };
 
@@ -294,24 +298,28 @@ const SystemLogsPage = () => {
       {loading ? (
         <LoadingSpinner fullScreen text="Loading system logs..." />
       ) : (
-        <>
+        <div className="admin-logs-page">
           {/* Header */}
-          <div className="admin-header">
-            <h1>
-              <Icon name="activity" size={28} className="admin-icon-primary" />
-              System Logs & Monitoring
-            </h1>
-            <div className="admin-logs-header-actions">
-              <p className="admin-logs-header-text">View system activity and monitor events</p>
-              <button
-                onClick={() => loadLogs({ silent: true })}
-                disabled={isRefreshing}
-                className="admin-btn admin-btn-refresh"
-              >
-                {isRefreshing ? 'Refreshing...' : 'Refresh Logs'}
-              </button>
-            </div>
-          </div>
+          <PageHeader
+            title="System Logs & Monitoring"
+            subtitle="View system activity and monitor events"
+            icon={<Icon name="activity" size={22} />}
+            actions={
+              <div className="admin-logs-header-actions">
+                <Link to="/admin" className="btn btn-secondary btn-sm">
+                  Back to Dashboard
+                </Link>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={isRefreshing}
+                  onClick={() => loadLogs({ silent: true })}
+                >
+                  {isRefreshing ? 'Refreshing...' : 'Refresh Logs'}
+                </Button>
+              </div>
+            }
+          />
 
           {error && (
             <Alert variant="danger" dismissible onClose={() => setError('')}>
@@ -320,11 +328,11 @@ const SystemLogsPage = () => {
           )}
 
           {showBackupReminder && (
-            <div className="admin-logs-backup-reminder">
-              <div className="admin-logs-backup-icon">
+            <div className="admin-logs-backup-reminder" role="status">
+              <div className="admin-logs-backup-icon" aria-hidden="true">
                 !
               </div>
-              <div className="admin-logs-backup-content">
+              <div>
                 <div className="admin-logs-backup-title">
                   Monthly backup reminder
                 </div>
@@ -338,57 +346,76 @@ const SystemLogsPage = () => {
           )}
 
           {/* Stats */}
-          <div className="admin-stats-grid" style={{ marginBottom: '2rem' }}>
-            <div className="admin-stat-card">
-              <div className="admin-stat-icon primary">
-                <Icon name="activity" size={24} />
+          <div className="admin-logs-stats-grid">
+            <div className="admin-logs-stat-card">
+              <div className="admin-logs-stat-icon admin-logs-stat-icon--total" aria-hidden="true">
+                <Icon name="activity" size={20} />
               </div>
-              <div className="admin-stat-value">{summary.total}</div>
-              <div className="admin-stat-label">Total Events</div>
+              <div className="admin-logs-stat-value font-mono-tabular">{summary.total}</div>
+              <div className="admin-logs-stat-label">Total Events</div>
             </div>
 
-            <div className="admin-stat-card">
-              <div className="admin-stat-icon success">
-                <Icon name="checkCircle" size={24} />
+            <div className="admin-logs-stat-card">
+              <div className="admin-logs-stat-icon admin-logs-stat-icon--success" aria-hidden="true">
+                <Icon name="checkCircle" size={20} />
               </div>
-              <div className="admin-stat-value">{summary.success}</div>
-              <div className="admin-stat-label">Success</div>
+              <div className="admin-logs-stat-value font-mono-tabular">{summary.success}</div>
+              <div className="admin-logs-stat-label">Success</div>
             </div>
 
-            <div className="admin-stat-card">
-              <div className="admin-stat-icon warning">
-                <Icon name="alertCircle" size={24} />
+            <div className="admin-logs-stat-card">
+              <div className="admin-logs-stat-icon admin-logs-stat-icon--warning" aria-hidden="true">
+                <Icon name="alertCircle" size={20} />
               </div>
-              <div className="admin-stat-value">{summary.warnings}</div>
-              <div className="admin-stat-label">Warnings</div>
+              <div className="admin-logs-stat-value font-mono-tabular">{summary.warnings}</div>
+              <div className="admin-logs-stat-label">Warnings</div>
             </div>
 
-            <div className="admin-stat-card">
-              <div className="admin-stat-icon danger">
-                <Icon name="xCircle" size={24} />
+            <div className="admin-logs-stat-card">
+              <div className="admin-logs-stat-icon admin-logs-stat-icon--danger" aria-hidden="true">
+                <Icon name="xCircle" size={20} />
               </div>
-              <div className="admin-stat-value">{summary.errors}</div>
-              <div className="admin-stat-label">Errors</div>
+              <div className="admin-logs-stat-value font-mono-tabular">{summary.errors}</div>
+              <div className="admin-logs-stat-label">Errors</div>
             </div>
           </div>
 
           {/* Advanced Filters */}
-          <div className="admin-logs-filters-section">
-            <h5 className="admin-logs-filters-title">
-              <Icon name="activity" size={18} />
-              Filter Options
-            </h5>
-            
+          <section className="admin-logs-filters-card" aria-labelledby="logs-filters-heading">
+            <div className="admin-logs-filters-header">
+              <h2 id="logs-filters-heading" className="admin-logs-section-title">
+                <Icon name="activity" size={18} />
+                <span>Filter Options</span>
+              </h2>
+              {(logTypeFilter !== 'all' || resourceTypeFilter !== 'all' || actionFilter !== 'all' || searchInput) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLogTypeFilter('all');
+                    setResourceTypeFilter('all');
+                    setActionFilter('all');
+                    setSearchInput('');
+                    appliedSearchRef.current = '';
+                    loadLogs();
+                  }}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Clear All Filters
+                </button>
+              )}
+            </div>
+
             <div className="admin-logs-filters-grid">
               {/* Log Type Filter */}
-              <div>
-                <label className="admin-logs-filter-label">
+              <div className="admin-logs-filter-field">
+                <label htmlFor="logs-type-filter" className="admin-logs-filter-label">
                   Log Type
                 </label>
                 <select
+                  id="logs-type-filter"
                   value={logTypeFilter}
                   onChange={(e) => setLogTypeFilter(e.target.value)}
-                  className="admin-logs-filter-select"
+                  className="form-select form-select-sm"
                 >
                   <option value="all">All Logs</option>
                   <option value="security">Security Events</option>
@@ -397,14 +424,15 @@ const SystemLogsPage = () => {
               </div>
 
               {/* Resource Type Filter */}
-              <div>
-                <label className="admin-logs-filter-label">
+              <div className="admin-logs-filter-field">
+                <label htmlFor="logs-resource-filter" className="admin-logs-filter-label">
                   Resource Type
                 </label>
                 <select
+                  id="logs-resource-filter"
                   value={resourceTypeFilter}
                   onChange={(e) => setResourceTypeFilter(e.target.value)}
-                  className="admin-logs-filter-select"
+                  className="form-select form-select-sm"
                 >
                   <option value="all">All Resources</option>
                   {uniqueResourceTypes.map(type => (
@@ -414,14 +442,15 @@ const SystemLogsPage = () => {
               </div>
 
               {/* Action Filter */}
-              <div>
-                <label className="admin-logs-filter-label">
+              <div className="admin-logs-filter-field">
+                <label htmlFor="logs-action-filter" className="admin-logs-filter-label">
                   Action
                 </label>
                 <select
+                  id="logs-action-filter"
                   value={actionFilter}
                   onChange={(e) => setActionFilter(e.target.value)}
-                  className="admin-logs-filter-select"
+                  className="form-select form-select-sm"
                 >
                   <option value="all">All Actions</option>
                   {uniqueActions.map(action => (
@@ -433,21 +462,22 @@ const SystemLogsPage = () => {
               </div>
 
               {/* Search */}
-              <div>
-                <label className="admin-logs-filter-label">
+              <div className="admin-logs-filter-field">
+                <label htmlFor="logs-search-input" className="admin-logs-filter-label">
                   Search
                 </label>
-                <div className="admin-flex-row" style={{ gap: '0.5rem' }}>
+                <div className="admin-logs-search-row">
                   <input
+                    id="logs-search-input"
                     type="text"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Search logs..."
-                    className="admin-logs-filter-input"
+                    className="form-control form-control-sm"
                   />
                   <button
                     type="button"
-                    className="admin-btn secondary admin-btn-small"
+                    className="btn btn-primary btn-sm"
                     onClick={() => {
                       appliedSearchRef.current = searchInput;
                       loadLogs();
@@ -458,34 +488,20 @@ const SystemLogsPage = () => {
                 </div>
               </div>
             </div>
-
-            {/* Clear Filters Button */}
-            {(logTypeFilter !== 'all' || resourceTypeFilter !== 'all' || actionFilter !== 'all' || searchInput) && (
-              <button
-                onClick={() => {
-                  setLogTypeFilter('all');
-                  setResourceTypeFilter('all');
-                  setActionFilter('all');
-                  setSearchInput('');
-                  appliedSearchRef.current = '';
-                  loadLogs();
-                }}
-                className="admin-logs-clear-filters"
-              >
-                Clear All Filters
-              </button>
-            )}
-          </div>
+          </section>
 
           {/* Severity Filter Tabs */}
-          <div className="admin-filter-tabs">
+          <div className="admin-logs-tabs" role="group" aria-label="Filter logs by severity">
             {filterButtons.map(btn => (
               <button
                 key={btn.key}
+                type="button"
                 onClick={() => setFilter(btn.key)}
-                className={`admin-filter-btn ${filter === btn.key ? 'admin-filter-btn-active' : 'admin-filter-btn-inactive-default'}`}
+                className={`admin-logs-tab-btn ${filter === btn.key ? 'is-active' : ''}`}
+                aria-pressed={filter === btn.key}
               >
-                {btn.label} ({btn.count})
+                <span>{btn.label}</span>
+                <span className="font-mono-tabular">({btn.count})</span>
               </button>
             ))}
           </div>
@@ -493,37 +509,40 @@ const SystemLogsPage = () => {
           {/* Logs List */}
           {filteredLogs.length > 0 ? (
             <div className="admin-logs-list">
-              <div className="admin-card-container" style={{ marginBottom: '1rem' }}>
-                <div className="admin-flex-between" style={{ marginBottom: '0.5rem' }}>
-                  <div className="admin-logs-filters-title" style={{ margin: 0 }}>
+              <div className="admin-logs-grouping-card">
+                <div className="admin-logs-grouping-header">
+                  <div className="admin-logs-section-title">
                     <Icon name="activity" size={18} />
-                    Grouping
+                    <span>Grouping</span>
                   </div>
-                  <div className="admin-flex-row" style={{ gap: '0.5rem' }}>
+                  <div className="admin-logs-tabs" role="group" aria-label="Group logs by time">
                     <button
                       type="button"
-                      className={`admin-btn secondary admin-btn-small ${groupBy === 'none' ? 'admin-filter-btn-active' : ''}`}
+                      className={`admin-logs-tab-btn ${groupBy === 'none' ? 'is-active' : ''}`}
+                      aria-pressed={groupBy === 'none'}
                       onClick={() => setGroupBy('none')}
                     >
                       None
                     </button>
                     <button
                       type="button"
-                      className={`admin-btn secondary admin-btn-small ${groupBy === 'day' ? 'admin-filter-btn-active' : ''}`}
+                      className={`admin-logs-tab-btn ${groupBy === 'day' ? 'is-active' : ''}`}
+                      aria-pressed={groupBy === 'day'}
                       onClick={() => setGroupBy('day')}
                     >
                       By Day
                     </button>
                     <button
                       type="button"
-                      className={`admin-btn secondary admin-btn-small ${groupBy === 'hour' ? 'admin-filter-btn-active' : ''}`}
+                      className={`admin-logs-tab-btn ${groupBy === 'hour' ? 'is-active' : ''}`}
+                      aria-pressed={groupBy === 'hour'}
                       onClick={() => setGroupBy('hour')}
                     >
                       By Hour
                     </button>
                   </div>
                 </div>
-                <div className="text-muted" style={{ fontSize: '0.85rem' }}>
+                <div className="admin-logs-grouping-hint">
                   Click a group header to expand/collapse logs.
                 </div>
               </div>
@@ -531,28 +550,21 @@ const SystemLogsPage = () => {
               {groupedLogs.map((group) => {
                 const isExpanded = groupBy === 'none' ? true : expandedGroups.has(group.key);
                 return (
-                  <div key={group.key} style={{ borderTop: '1px solid var(--border-color)' }}>
+                  <div key={group.key} className="admin-logs-group">
                     {groupBy !== 'none' && (
                       <button
                         type="button"
                         onClick={() => toggleGroup(group.key)}
-                        className="admin-btn secondary"
-                        style={{
-                          width: '100%',
-                          justifyContent: 'space-between',
-                          border: 'none',
-                          borderRadius: 0,
-                          padding: '0.9rem 1.1rem',
-                          background: 'var(--gray-50)',
-                        }}
+                        aria-expanded={isExpanded}
+                        className="admin-logs-group-toggle"
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                          <span style={{ fontWeight: 700 }}>{group.title}</span>
-                          <span className="text-muted" style={{ fontSize: '0.85rem' }}>
+                        <span className="admin-logs-group-heading">
+                          <span>{group.title}</span>
+                          <span className="admin-logs-group-count font-mono-tabular">
                             ({group.logs.length})
                           </span>
                         </span>
-                        <span style={{ fontWeight: 700 }}>{isExpanded ? '−' : '+'}</span>
+                        <span className="admin-logs-group-indicator" aria-hidden="true">{isExpanded ? '−' : '+'}</span>
                       </button>
                     )}
 
@@ -560,17 +572,14 @@ const SystemLogsPage = () => {
                       <>
                         {group.logs.map((log) => {
                           const severity = getSeverity(log);
-                          const colors = getLogColor(severity);
+                          const severityKey = getSeverityKey(severity);
                           return (
                             <div
                               key={log.id}
                               className="admin-logs-item"
                             >
-                              <div
-                                className="admin-logs-icon-container"
-                                style={{ background: colors.bg, color: colors.color }}
-                              >
-                                {getLogIcon(severity)}
+                              <div className={`admin-logs-icon-container severity-${severityKey}`} aria-hidden="true">
+                                {getLogIcon(severityKey)}
                               </div>
 
                               <div className="admin-logs-content">
@@ -589,18 +598,19 @@ const SystemLogsPage = () => {
                                   </div>
                                 )}
                                 <div className="admin-logs-meta">
-                                  <span>{formatDate(log.timestamp, 'datetime')}</span>
-                                  <span>•</span>
+                                  <span className="font-mono-tabular">{formatDate(log.timestamp, 'datetime')}</span>
+                                  <span aria-hidden="true">•</span>
                                   <span>By: {log.user || 'System'}</span>
                                 </div>
                               </div>
 
-                              <div
+                              <Badge
+                                soft
+                                variant={severityKey === 'error' ? 'danger' : severityKey}
                                 className="admin-logs-severity-badge"
-                                style={{ background: colors.bg, color: colors.color }}
                               >
                                 {severity}
-                              </div>
+                              </Badge>
                             </div>
                           );
                         })}
@@ -611,17 +621,19 @@ const SystemLogsPage = () => {
               })}
             </div>
           ) : (
-            <div className="admin-card-container admin-empty-state">
-              <Icon name="activity" size={48} className="admin-empty-state-icon" />
-              <h5 className="admin-empty-state-title">
+            <div className="admin-logs-empty">
+              <div className="admin-logs-empty-icon" aria-hidden="true">
+                <Icon name="activity" size={28} />
+              </div>
+              <h2 className="admin-logs-empty-title">
                 No Logs Found
-              </h5>
-              <p className="admin-empty-state-message">
+              </h2>
+              <p className="admin-logs-empty-text">
                 No {filter !== 'all' ? filter : ''} logs to display.
               </p>
             </div>
           )}
-        </>
+        </div>
       )}
     </Container>
   );

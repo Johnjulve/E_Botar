@@ -5,7 +5,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Container, Row, Col, Form } from 'react-bootstrap';
+import { Container, Form } from 'react-bootstrap';
+import { Icon } from '../../../components/common';
 import { useAuth } from '../../../hooks/useAuth';
 import { useBranding } from '../../../hooks/useBranding';
 import { validatePassword, isValidEmailDomain } from '../../../utils/validators';
@@ -174,176 +175,177 @@ const RegisterPage = () => {
   const isRegistrationDisabled = (branding?.feature_flags?.user_registration ?? false) === false;
 
   return (
-    <div className="auth-page d-flex align-items-center">
+    <div className="auth-page auth-page-register">
       <Container className="auth-container">
-        <Row className="justify-content-center">
-          <Col md={10} lg={9} xl={8}>
-            <div className="auth-header">
-              <h1>{isRegistrationDisabled ? 'Student Registration' : 'Create Your Account'}</h1>
+        <div className="auth-card">
+          <header className="auth-header">
+            <span className="auth-icon" aria-hidden="true"><Icon name="userPlus" size={24} /></span>
+            <h1>{isRegistrationDisabled ? 'Student Registration' : 'Create Your Account'}</h1>
+            <p>
+              {isRegistrationDisabled
+                ? `Voter accounts in ${branding.app_name} are provisioned via registrar roster sync`
+                : `Join ${branding.app_name} and participate in student elections`}
+            </p>
+          </header>
+
+          {isRegistrationDisabled ? (
+            <section className="auth-registration-closed" aria-labelledby="registration-closed-heading">
+              <h2 id="registration-closed-heading">Public Self-Registration Closed</h2>
               <p>
-                {isRegistrationDisabled
-                  ? `Voter accounts in ${branding.app_name} are provisioned via registrar roster sync`
-                  : `Join ${branding.app_name} and participate in student elections`}
+                Student voter accounts are officially synchronized and provisioned through the university
+                registrar roster. If you are an enrolled student, sign in directly using your school Google
+                account or temporary student credentials.
               </p>
-            </div>
-
-            <div className="auth-card">
-              {isRegistrationDisabled ? (
-                <div className="text-center py-4 px-2">
-                  <div
-                    className="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                    style={{
-                      width: '64px',
-                      height: '64px',
-                      backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                      color: '#2563eb',
-                    }}
-                  >
-                    <i className="fas fa-user-shield fa-2x"></i>
-                  </div>
-                  <h4 className="fw-bold mb-2 text-dark">Public Self-Registration Closed</h4>
-                  <p className="text-muted mb-4 mx-auto" style={{ maxWidth: '440px' }}>
-                    Student voter accounts are officially synchronized and provisioned through the university
-                    registrar roster. If you are an enrolled student, sign in directly using your school Google
-                    account or temporary student credentials.
-                  </p>
-                  <div className="d-flex justify-content-center gap-2">
-                    <Link to="/login" className="btn btn-primary px-4 py-2">
-                      <i className="fas fa-sign-in-alt me-2"></i> Go to Sign In
-                    </Link>
-                  </div>
+              <Link to="/login" className="auth-submit-btn">
+                <Icon name="login" size={18} /> Go to Sign In
+              </Link>
+            </section>
+          ) : (
+            <>
+              {errorMessage && (
+                <div className="auth-alert alert-danger" role="alert">
+                  <Icon name="alertCircle" />
+                  <span>{errorMessage}</span>
+                  <button
+                    type="button"
+                    className="btn-close ms-auto"
+                    onClick={() => setErrorMessage('')}
+                    aria-label="Close"
+                  ></button>
                 </div>
-              ) : (
-                <>
-                  {errorMessage && (
-                    <div className="auth-alert alert-danger" role="alert">
-                      <i className="fas fa-exclamation-circle"></i>
-                      <span>{errorMessage}</span>
-                      <button 
-                        type="button" 
-                        className="btn-close ms-auto" 
-                        onClick={() => setErrorMessage('')}
-                        aria-label="Close"
-                      ></button>
-                    </div>
-                  )}
-                  
-                  {successMessage && (
-                    <div className="auth-alert alert-success" role="alert">
-                      <i className="fas fa-check-circle"></i>
-                      <span>{successMessage}</span>
-                    </div>
-                  )}
+              )}
 
-                  <Form onSubmit={handleSubmit} className="auth-form">
+              {successMessage && (
+                <div className="auth-alert alert-success" role="alert">
+                  <Icon name="checkCircle" />
+                  <span>{successMessage}</span>
+                </div>
+              )}
 
+              <Form onSubmit={handleSubmit} className="auth-form">
                 <div className="auth-two-column">
                   <Form.Group className="form-group">
-                    <Form.Label>
-                      <i className="fas fa-user"></i>
-                      Username <span className="text-danger">*</span>
+                    <Form.Label htmlFor="register-username">
+                      Username <span className="auth-required" aria-hidden="true">*</span>
                     </Form.Label>
                     <Form.Control
                       type="text"
+                      id="register-username"
                       name="username"
+                      autoComplete="username"
                       value={formData.username}
                       onChange={handleChange}
                       isInvalid={!!errors.username}
+                      aria-required="true"
+                      aria-invalid={errors.username ? true : undefined}
+                      aria-describedby={errors.username ? 'register-username-error' : undefined}
                       placeholder="Choose a username"
                       disabled={loading}
                     />
                     {errors.username && (
-                      <div className="invalid-feedback d-block">
+                      <div id="register-username-error" className="invalid-feedback d-block">
                         {errors.username}
                       </div>
                     )}
                   </Form.Group>
 
                   <Form.Group className="form-group">
-                    <Form.Label>
-                      <i className="fas fa-envelope"></i>
-                      Email <span className="text-danger">*</span>
+                    <Form.Label htmlFor="register-email">
+                      Email <span className="auth-required" aria-hidden="true">*</span>
                     </Form.Label>
                     <Form.Control
                       type="email"
+                      id="register-email"
                       name="email"
+                      autoComplete="email"
                       value={formData.email}
                       onChange={handleChange}
                       isInvalid={!!errors.email}
+                      aria-required="true"
+                      aria-invalid={errors.email ? true : undefined}
+                      aria-describedby={errors.email ? 'register-email-error register-email-help' : 'register-email-help'}
                       placeholder="your.email@ssct.edu.ph"
                       disabled={loading}
                     />
                     {errors.email && (
-                      <div className="invalid-feedback d-block">
+                      <div id="register-email-error" className="invalid-feedback d-block">
                         {errors.email}
                       </div>
                     )}
-                    <Form.Text className="text-muted">
-                      <i className="fas fa-lock"></i>
-                      Email must be from snsu.edu.ph or scct.edu.ph domain
+                    <Form.Text id="register-email-help">
+                      Email must be from snsu.edu.ph or ssct.edu.ph domain
                     </Form.Text>
                   </Form.Group>
                 </div>
 
-                <div className="auth-two-column">
+                <div className="auth-name-grid">
                   <Form.Group className="form-group">
-                    <Form.Label>
-                      <i className="fas fa-id-card"></i>
+                    <Form.Label htmlFor="register-first-name">
                       First Name
                     </Form.Label>
                     <Form.Control
                       type="text"
+                      id="register-first-name"
                       name="first_name"
+                      autoComplete="given-name"
                       value={formData.first_name}
                       onChange={handleChange}
                       isInvalid={!!errors.first_name}
+                      aria-invalid={errors.first_name ? true : undefined}
+                      aria-describedby={errors.first_name ? 'register-first-name-error' : undefined}
                       placeholder="Your first name (optional)"
                       disabled={loading}
                     />
                     {errors.first_name && (
-                      <div className="invalid-feedback d-block">
+                      <div id="register-first-name-error" className="invalid-feedback d-block">
                         {errors.first_name}
                       </div>
                     )}
                   </Form.Group>
 
                   <Form.Group className="form-group">
-                    <Form.Label>
-                      <i className="fas fa-id-card"></i>
+                    <Form.Label htmlFor="register-middle-name">
                       Middle Name
                     </Form.Label>
                     <Form.Control
                       type="text"
+                      id="register-middle-name"
                       name="middle_name"
+                      autoComplete="additional-name"
                       value={formData.middle_name}
                       onChange={handleChange}
                       isInvalid={!!errors.middle_name}
+                      aria-invalid={errors.middle_name ? true : undefined}
+                      aria-describedby={errors.middle_name ? 'register-middle-name-error' : undefined}
                       placeholder="Your middle name (optional)"
                       disabled={loading}
                     />
                     {errors.middle_name && (
-                      <div className="invalid-feedback d-block">
+                      <div id="register-middle-name-error" className="invalid-feedback d-block">
                         {errors.middle_name}
                       </div>
                     )}
                   </Form.Group>
 
                   <Form.Group className="form-group">
-                    <Form.Label>
-                      <i className="fas fa-id-card"></i>
+                    <Form.Label htmlFor="register-last-name">
                       Last Name
                     </Form.Label>
                     <Form.Control
                       type="text"
+                      id="register-last-name"
                       name="last_name"
+                      autoComplete="family-name"
                       value={formData.last_name}
                       onChange={handleChange}
                       isInvalid={!!errors.last_name}
+                      aria-invalid={errors.last_name ? true : undefined}
+                      aria-describedby={errors.last_name ? 'register-last-name-error' : undefined}
                       placeholder="Your last name (optional)"
                       disabled={loading}
                     />
                     {errors.last_name && (
-                      <div className="invalid-feedback d-block">
+                      <div id="register-last-name-error" className="invalid-feedback d-block">
                         {errors.last_name}
                       </div>
                     )}
@@ -352,17 +354,24 @@ const RegisterPage = () => {
 
                 <div className="auth-two-column">
                   <Form.Group className="form-group">
-                    <Form.Label>
-                      <i className="fas fa-key"></i>
-                      Password <span className="text-danger">*</span>
+                    <Form.Label htmlFor="register-password">
+                      Password <span className="auth-required" aria-hidden="true">*</span>
                     </Form.Label>
                     <div className="auth-password-wrap">
                       <Form.Control
                         type={showPassword ? 'text' : 'password'}
+                        id="register-password"
                         name="password"
+                        autoComplete="new-password"
                         value={formData.password}
                         onChange={handleChange}
                         isInvalid={!!errors.password}
+                        aria-required="true"
+                        aria-invalid={errors.password ? true : undefined}
+                        aria-describedby={[
+                          errors.password && 'register-password-error',
+                          passwordStrength > 0 && 'register-password-strength',
+                        ].filter(Boolean).join(' ') || undefined}
                         placeholder="Create a strong password"
                         disabled={loading}
                       />
@@ -371,41 +380,44 @@ const RegisterPage = () => {
                         className="auth-password-toggle"
                         onClick={() => setShowPassword((p) => !p)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        tabIndex={-1}
+                        aria-controls="register-password"
                       >
-                        <i className={showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'}></i>
+                        <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
                       </button>
                     </div>
                     {errors.password && (
-                      <div className="invalid-feedback d-block">
+                      <div id="register-password-error" className="invalid-feedback d-block">
                         {errors.password}
                       </div>
                     )}
                     {formData.password && (
-                      <div className="password-strength mt-2">
+                      <div className="password-strength" aria-hidden="true">
                         <div className={`password-strength-bar ${getPasswordStrengthClass()}`}></div>
                       </div>
                     )}
                     {passwordStrength > 0 && (
-                      <Form.Text className="text-muted">
-                        <i className="fas fa-info-circle"></i>
+                      <Form.Text id="register-password-strength">
                         Password strength: {getPasswordStrengthText()}
                       </Form.Text>
                     )}
                   </Form.Group>
 
                   <Form.Group className="form-group">
-                    <Form.Label>
-                      <i className="fas fa-shield-alt"></i>
-                      Confirm Password <span className="text-danger">*</span>
+                    <Form.Label htmlFor="register-password-confirm">
+                      Confirm Password <span className="auth-required" aria-hidden="true">*</span>
                     </Form.Label>
                     <div className="auth-password-wrap">
                       <Form.Control
                         type={showConfirmPassword ? 'text' : 'password'}
+                        id="register-password-confirm"
                         name="password_confirm"
+                        autoComplete="new-password"
                         value={formData.password_confirm}
                         onChange={handleChange}
                         isInvalid={!!errors.password_confirm}
+                        aria-required="true"
+                        aria-invalid={errors.password_confirm ? true : undefined}
+                        aria-describedby={errors.password_confirm ? 'register-password-confirm-error' : undefined}
                         placeholder="Re-enter your password"
                         disabled={loading}
                       />
@@ -413,14 +425,14 @@ const RegisterPage = () => {
                         type="button"
                         className="auth-password-toggle"
                         onClick={() => setShowConfirmPassword((p) => !p)}
-                        aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                        tabIndex={-1}
+                        aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
+                        aria-controls="register-password-confirm"
                       >
-                        <i className={showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'}></i>
+                        <Icon name={showConfirmPassword ? 'eyeOff' : 'eye'} size={18} />
                       </button>
                     </div>
                     {errors.password_confirm && (
-                      <div className="invalid-feedback d-block">
+                      <div id="register-password-confirm-error" className="invalid-feedback d-block">
                         {errors.password_confirm}
                       </div>
                     )}
@@ -428,7 +440,7 @@ const RegisterPage = () => {
                 </div>
 
                 <div className="auth-info-box">
-                  <i className="fas fa-info-circle"></i>
+                  <Icon name="info" size={18} />
                   <span>
                     You can add your name, department, course and other details in your profile after registration.
                   </span>
@@ -439,7 +451,7 @@ const RegisterPage = () => {
                   className={`auth-submit-btn ${loading ? 'auth-loading' : ''}`}
                   disabled={loading}
                 >
-                  {loading && <span className="auth-spinner"></span>}
+                  {loading && <span className="auth-spinner" aria-hidden="true"></span>}
                   {loading ? 'Creating Account...' : 'Create Account'}
                 </button>
 
@@ -450,19 +462,10 @@ const RegisterPage = () => {
                   </Link>
                 </div>
               </Form>
-              </>
-              )}
-            </div>
-
-
-            <div className="auth-footer">
-              <p>
-                <i className="fas fa-file-contract"></i>
-                By creating an account, you agree to our Terms of Service
-              </p>
-            </div>
-          </Col>
-        </Row>
+            </>
+          )}
+          <p className="auth-terms">By creating an account, you agree to our Terms of Service.</p>
+        </div>
       </Container>
     </div>
   );
