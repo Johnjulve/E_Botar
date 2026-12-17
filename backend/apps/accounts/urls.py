@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 from . import views
+from .api.roster import student_roster_export
 
 app_name = 'accounts'
 
@@ -27,6 +28,7 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token-refresh'),
     path('google/', views.google_login, name='google-login'),
     # Student Roster Synchronization
+    path('students/roster-export/', student_roster_export, name='student-roster-export'),
     path('students/roster-preview/', views.student_roster_preview, name='student-roster-preview'),
     path('students/roster-import/', views.student_roster_import, name='student-roster-import'),
     # ViewSet routes
