@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Superusers can review and approve controlled bulk student email updates through **Sync Roster** (`roster-preview` and `roster-import`) with explicit per-student selection, Select All Eligible, a required 1–250 character administrative reason, a final sign-in confirmation step, deterministic PostgreSQL destination advisory locking, and masked individual + summary `ActivityLog` entries.
+- Superusers can correct a student's sign-in email in **Edit Profile** with a reason and explicit confirmation. The system checks for duplicate addresses and linked identities, then records the correction and masked addresses in the audit log.
+- Superusers can download **Export Active Roster** in User Management. The CSV includes all active students across pages, with separate name fields and program codes for Sync Roster. The existing **Export CSV** remains a filtered report for the current page.
+
+### Changed
+- Roster preview and import now classify eligible student email changes (same active student ID with an unused ASCII email and no Google/allauth link conflicts) for explicit superuser approval while keeping unapproved rows skipped and active, blocking regular staff from bulk email edits or seeing existing addresses in errors, and disabling unlisted-student deactivation whenever validation errors or unapproved email changes remain. Duplicate or conflicting identities, email swaps, inactive accounts, Google/allauth-linked accounts, and staff or administrator matches continue to block the whole import.
+
 ## [5.1.0] - 2026-12-09
 
 ### Added

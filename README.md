@@ -438,6 +438,30 @@ E-Botar implements a **three-tier role system**:
 
 **Authentication**: JWT tokens via `/api/auth/token/`
 
+### Correcting a student sign-in email
+
+In **User Management**, open a student's **Edit Profile** dialog and select **Change Email**. Enter the new address and a reason, choose **Review**, then verify the student and both addresses before selecting **Confirm Email Change**. The correction takes effect immediately. Save any other profile edits separately.
+
+Only superusers can use this action. Use an ASCII email address. The server rejects stale or duplicate addresses, Google-linked accounts and existing allauth email associations. The audit log stores the administrator, student account, reason and masked email addresses. Keep personal details out of the reason.
+
+The endpoint is `POST /api/v1/auth/profiles/{profile_id}/change_email/`. Send JSON fields `current_email`, `new_email`, `reason` (1–250 characters) and `confirmed` (boolean true). Use an explicit empty string if no email is set. The response contains the saved lowercase `email`. After correcting an address, update your spreadsheet or export a fresh roster before syncing.
+
+### Active student roster
+
+In **User Management**, superusers can use **Export Active Roster** to download all active students, regardless of table filters or pagination. **Export CSV** still downloads a report of the current filtered page.
+
+`GET /api/v1/auth/students/roster-export/` and its `/api/auth/` equivalent return a UTF-8 CSV attachment or HTTP 204 when there are no active students. The export excludes staff and superusers. Missing profile fields are blank.
+
+Use **Sync Roster** to preview the file before importing. Correct incomplete records and check proposed changes, including normalized year levels and cells prefixed with an apostrophe for spreadsheet safety.
+
+For existing students, enter the current student ID and email. Both must identify the same active student. For superusers, rows with a matching active student ID and an unused ASCII email (with no linked Google account or allauth email association) appear under **Email Changes** for explicit opt-in review. Regular staff cannot review or apply bulk email changes; those rows remain blocked as `email_change_requires_review` without exposing stored addresses. Sync Roster cannot change existing student IDs, passwords, usernames, roles, Google links, or reactivate inactive accounts.
+
+To apply bulk email corrections in **Sync Roster**, superusers select individual students (or **Select all eligible**), enable **Apply Reviewed Email Corrections**, provide a required 1–250 character administrative reason, and complete the final sign-in credential confirmation step. Unchecked email-change rows are explicitly skipped (excluded from writes) and remain active.
+
+Identity conflicts (including email swaps, duplicate IDs/emails, protected accounts, inactive accounts, and Google/allauth conflicts) block the whole import. Review the flagged rows under **Errors**, correct the file and preview it again. Ordinary validation errors allow syncing the remaining valid rows, but any error or unresolved email change disables **Deactivate Unlisted Students**. Enable that option only when the file covers the complete active roster with zero errors and all proposed email changes approved.
+
+The preview API (`POST /api/v1/auth/students/roster-preview/` and `/api/auth/` alias) returns `import_blocked`, `requires_email_approval`, `can_approve_email_changes`, `stats.email_change_count`, row-level `errors`, and the complete unsliced `preview.email_changes` list for superusers. Import (`POST /api/v1/auth/students/roster-import/` and `/api/auth/` alias) accepts optional superuser-only multipart fields (`apply_email_changes`, `email_change_reason`, `approved_email_changes`, `email_changes_confirmed`), repeats locked identity and ownership checks inside the transaction, records masked per-student and summary `ActivityLog` entries, and returns HTTP 400 (or 403 for unauthorized staff approval fields) without applying changes if any conflict, stale approval, missing confirmation/reason, or unsafe deactivation is detected.
+
 > 📖 **For complete API documentation with all endpoints and examples**, see [Information.md](Information.md#api-documentation)
 
 ---
