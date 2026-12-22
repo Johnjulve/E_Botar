@@ -1,8 +1,7 @@
 """
-Accounts API: auth, profiles, programs registry, directory, and aggregates.
+Accounts API: authentication, profiles, programs, and current user.
 
-Sections: helpers → JWT & registration → profile ViewSet → directory &
-read-only programs → superuser ProgramViewSet → simple count/current-user endpoints.
+Directory, count, and roster handlers are re-exported for existing callers.
 """
 import logging
 import csv
@@ -11,8 +10,8 @@ import re
 import requests
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.contrib.sites.shortcuts import get_current_site
 from rest_framework import generics, status, viewsets
@@ -37,6 +36,7 @@ from apps.common.http.pagination import StandardResultsSetPagination
 from apps.common.http.streaming import stream_csv_response
 
 from .profile_list_filters import apply_profile_list_filters
+from .services.account_identity import change_student_email
 from .serializers import (
     CourseSerializer,
     CustomTokenObtainPairSerializer,
@@ -52,10 +52,14 @@ from .oauth import (
     get_google_client_id_from_social_app,
     google_token_payload_from_access_token,
 )
-from .services.roster_sync import (
-    StudentRosterParser,
-    classify_roster_diff,
-    execute_roster_sync,
+from .api.directory import (
+    UserDirectoryView as UserDirectoryView,
+    student_count as student_count,
+    user_count as user_count,
+)
+from .api.roster import (
+    student_roster_import as student_roster_import,
+    student_roster_preview as student_roster_preview,
 )
 from .utils import staff_can_manage_student_profile
 
@@ -278,128 +282,6 @@ def google_login(request):
     )
 
 
-# --- Student Roster Synchronization --------------------------------------------
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated, IsStaffOrSuperUser])
-def student_roster_preview(request):
-    """
-    Dry-run endpoint for student roster synchronization.
-    Parses uploaded .xlsx or .csv, validates formatting, and calculates diffs
-    without mutating the database.
-    """
-    enforce_scope_throttle(
-        request,
-        student_roster_preview,
-        scope='roster_preview',
-        message='Too many roster preview requests. Please wait a moment before trying again.',
-    )
-
-    uploaded_file = request.FILES.get('file')
-    if not uploaded_file:
-        return Response(
-            {'error': 'A valid spreadsheet file (.xlsx or .csv) is required.'},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    parser = StudentRosterParser()
-    valid_rows, error_rows = parser.parse_file(uploaded_file, uploaded_file.name)
-
-    if not valid_rows and error_rows and error_rows[0].get('field') in ('format', 'dependency', 'file', 'header'):
-        return Response(
-            {
-                'error': error_rows[0]['error'],
-                'errors': error_rows,
-            },
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    diff = classify_roster_diff(valid_rows)
-
-    return Response(
-        {
-            'filename': uploaded_file.name,
-            'stats': {
-                'total_rows': len(valid_rows) + len(error_rows),
-                'valid_count': len(valid_rows),
-                'error_count': len(error_rows),
-                'to_create_count': diff['stats']['to_create_count'],
-                'to_update_count': diff['stats']['to_update_count'],
-                'to_deactivate_count': diff['stats']['to_deactivate_count'],
-            },
-            'errors': error_rows,
-            'preview': {
-                'to_create': diff['to_create'][:100],
-                'to_update': diff['to_update'][:100],
-                'to_deactivate': diff['to_deactivate'][:100],
-            },
-        },
-        status=status.HTTP_200_OK,
-    )
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated, IsStaffOrSuperUser])
-def student_roster_import(request):
-    """
-    Atomic execution endpoint for student roster synchronization.
-    Parses uploaded file, executes creates/updates within a single database transaction,
-    flags must_change_password=True for new accounts, logs ActivityLog, and clears cache.
-    """
-    enforce_scope_throttle(
-        request,
-        student_roster_import,
-        scope='roster_import',
-        message='A roster import was recently processed or is currently running. Please wait a moment.',
-    )
-
-    uploaded_file = request.FILES.get('file')
-    if not uploaded_file:
-        return Response(
-            {'error': 'A valid spreadsheet file (.xlsx or .csv) is required.'},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    deactivate_unlisted_raw = request.data.get('deactivate_unlisted', 'false')
-    deactivate_unlisted = str(deactivate_unlisted_raw).lower() in ('true', '1', 'yes')
-
-    parser = StudentRosterParser()
-    valid_rows, error_rows = parser.parse_file(uploaded_file, uploaded_file.name)
-
-    if not valid_rows:
-        return Response(
-            {
-                'error': 'No valid student records were found in the uploaded file.',
-                'errors': error_rows,
-            },
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    diff = classify_roster_diff(valid_rows)
-
-    result = execute_roster_sync(
-        diff=diff,
-        deactivate_unlisted=deactivate_unlisted,
-        actor_user=request.user,
-        ip_address=get_client_ip(request),
-    )
-
-    return Response(
-        {
-            'message': 'Student roster synchronized successfully.',
-            'created_count': result['created_count'],
-            'updated_count': result['updated_count'],
-            'deactivated_count': result['deactivated_count'],
-            'total_synced': result['total_synced'],
-            'errors_count': len(error_rows),
-            'errors': error_rows,
-        },
-        status=status.HTTP_200_OK,
-    )
-
-
-
 # --- Profiles -----------------------------------------------------------------
 
 
@@ -524,6 +406,33 @@ class UserProfileViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_200_OK,
         )
+
+    @action(detail=True, methods=['post'], permission_classes=[IsSuperUser])
+    def change_email(self, request, pk=None):
+        enforce_scope_throttle(
+            request,
+            self,
+            scope='admin_action',
+            message='You are performing administrative actions too quickly. Please wait a moment.',
+        )
+        profile = self.get_object()
+        if not isinstance(request.data, dict):
+            return Response({'error': 'Expected an email change request.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            email = change_student_email(
+                profile_id=profile.pk,
+                actor=request.user,
+                current_email=request.data.get('current_email'),
+                new_email=request.data.get('new_email'),
+                reason=request.data.get('reason'),
+                confirmed=request.data.get('confirmed'),
+                ip_address=get_client_ip(request),
+            )
+        except ValidationError as exc:
+            return Response({'error': exc.messages[0]}, status=status.HTTP_400_BAD_REQUEST)
+        except User.DoesNotExist:
+            return Response({'error': 'Student profile no longer exists.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({'email': email})
 
     @action(detail=True, methods=['post'], permission_classes=[IsSuperUser])
     def update_role(self, request, pk=None):
@@ -725,27 +634,7 @@ class UserProfileViewSet(viewsets.ModelViewSet):
         )
 
 
-class UserDirectoryView(generics.ListAPIView):
-    serializer_class = UserProfileListSerializer
-    permission_classes = [IsAuthenticated, IsStaffOrSuperUser]
-    pagination_class = StandardResultsSetPagination
-
-    def get_queryset(self):
-        query_params = self.request.query_params
-        queryset = UserProfile.objects.select_related('user', 'department', 'course')
-
-        directory_type = (query_params.get('type') or 'students').lower()
-        if directory_type == 'staff':
-            queryset = queryset.filter(Q(user__is_staff=True) | Q(user__is_superuser=True))
-        else:
-            queryset = queryset.filter(user__is_staff=False, user__is_superuser=False)
-
-        queryset = apply_profile_list_filters(
-            queryset,
-            query_params,
-            include_email_search=True,
-        )
-        return queryset.order_by('user__last_name', 'user__first_name', 'user__username')
+# --- Programs -----------------------------------------------------------------
 
 
 class DepartmentViewSet(viewsets.ReadOnlyModelViewSet):
@@ -1054,30 +943,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
             )
 
 
-# --- Simple metrics & current user ------------------------------------------
-
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def student_count(request):
-    total_students = User.objects.filter(
-        is_staff=False,
-        is_superuser=False,
-        is_active=True,
-    ).count()
-    return Response({'total_students': total_students})
-
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated, IsStaffOrSuperUser])
-def user_count(request):
-    total_users = User.objects.count()
-    total_active_users = User.objects.filter(is_active=True).count()
-    return Response({
-        'total_users': total_users,
-        'total_active_users': total_active_users,
-        'total_inactive_users': total_users - total_active_users,
-    })
+# --- Current user -------------------------------------------------------------
 
 
 @api_view(['GET', 'PATCH', 'PUT', 'POST'])

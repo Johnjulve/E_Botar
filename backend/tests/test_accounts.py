@@ -8,6 +8,7 @@ Covers:
 - Student Roster Synchronization & Parsing Engine
 """
 
+import csv
 import io
 from datetime import timedelta
 from unittest.mock import patch
@@ -274,6 +275,63 @@ class ProfileListPaginationTests(TestCase):
         self.assertNotIn('missing_fields', body['results'][0])
 
 
+class DirectoryAndCountTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user(username='staff', is_staff=True)
+        admin = User.objects.create_user(username='admin', is_superuser=True)
+        cls.student = User.objects.create_user(username='student', email='match@school.edu')
+        inactive = User.objects.create_user(username='inactive', is_active=False)
+        UserProfile.objects.create(user=cls.staff)
+        UserProfile.objects.create(user=admin)
+        UserProfile.objects.create(user=cls.student, student_id='2026-00001')
+        UserProfile.objects.create(user=inactive, student_id='2026-00002')
+
+    def test_directory_separates_students_from_staff_and_superusers(self):
+        self.client.force_authenticate(user=self.staff)
+        for params, expected in (
+            ({}, ['inactive', 'student']),
+            ({'type': 'staff'}, ['admin', 'staff']),
+            ({'search': 'match@school.edu'}, ['student']),
+        ):
+            with self.subTest(params=params):
+                response = self.client.get('/api/auth/directory/', params)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual([row['username'] for row in response.json()['results']], expected)
+
+    def test_directory_supports_lean_pagination(self):
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.get('/api/v1/auth/directory/', {'lean': 1, 'page_size': 1})
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body['count'], 2)
+        self.assertEqual(len(body['results']), 1)
+        self.assertNotIn('user', body['results'][0])
+
+    def test_counts_distinguish_active_students_from_all_users(self):
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.get('/api/auth/user-count/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            'total_users': 4, 'total_active_users': 3, 'total_inactive_users': 1,
+        })
+        self.client.force_authenticate(user=self.student)
+        response = self.client.get('/api/v1/auth/student-count/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'total_students': 1})
+
+    def test_directory_and_count_permissions_on_both_prefixes(self):
+        for prefix in ('/api/auth/', '/api/v1/auth/'):
+            for endpoint in ('directory/', 'user-count/', 'student-count/'):
+                url = prefix + endpoint
+                with self.subTest(url=url):
+                    self.client.force_authenticate(user=None)
+                    self.assertEqual(self.client.get(url).status_code, 401)
+                    self.client.force_authenticate(user=self.student)
+                    expected = 200 if endpoint == 'student-count/' else 403
+                    self.assertEqual(self.client.get(url).status_code, expected)
+
+
 class RosterSyncEngineTests(TestCase):
     def setUp(self):
         self.dept = Program.objects.create(
@@ -400,6 +458,87 @@ class RosterSyncEngineTests(TestCase):
         self.assertEqual(updated_item['changes']['section']['new'], 'B')
 
 
+class ActiveRosterExportTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.url = reverse('accounts:student-roster-export')
+        cls.admin = User.objects.create_user(username='admin', is_superuser=True)
+        cls.staff = User.objects.create_user(username='staff', is_staff=True)
+        User.objects.create_user(username='inactive', is_active=False)
+
+    def test_only_superusers_can_export(self):
+        student = User.objects.create_user(username='student')
+        for actor, expected in ((None, 401), (student, 403), (self.staff, 403)):
+            with self.subTest(actor=actor):
+                self.client.force_authenticate(user=actor)
+                self.assertEqual(self.client.get(self.url).status_code, expected)
+        self.assertFalse(ActivityLog.objects.filter(resource_type='StudentRoster').exists())
+
+    def test_empty_roster_returns_no_content(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 204)
+        self.assertNotIn('Content-Disposition', response)
+
+    def test_full_roster_ignores_page_and_filters_and_preserves_missing_profiles(self):
+        emails = {f'student{i}@example.org' for i in range(101)}
+        User.objects.bulk_create([User(username=email, email=email) for email in emails])
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get('/api/auth/students/roster-export/', {
+            'page': 2, 'page_size': 10, 'search': 'student10', 'role': 'staff',
+        })
+        self.assertEqual(response.status_code, 200)
+        rows = list(csv.DictReader(io.StringIO(b''.join(response.streaming_content).decode('utf-8-sig'))))
+        self.assertCountEqual([row['Email'] for row in rows], emails)
+        self.assertTrue(all(row['Student ID'] == '' for row in rows))
+
+    def _create_enrolled_student(self):
+        student = User.objects.create_user(
+            username='ana', email='ana@example.org', first_name='Ana María', last_name='Cruz, Jr.',
+        )
+        dept = Program.objects.create(name='Computing', code='CCIS', program_type=Program.ProgramType.DEPARTMENT)
+        course = Program.objects.create(
+            name='Computer Science', code='BSCS', program_type=Program.ProgramType.COURSE, department=dept,
+        )
+        UserProfile.objects.create(
+            user=student, student_id='2026-12345', middle_name='Reyes',
+            department=dept, course=course, year_level='2nd Year', section='A',
+        )
+
+    def test_exported_roster_previews_without_changes(self):
+        self._create_enrolled_student()
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('active_student_roster.csv', response['Content-Disposition'])
+        self.assertIn('no-store', response['Cache-Control'])
+        data = b''.join(response.streaming_content)
+        self.assertTrue(data.startswith(b'\xef\xbb\xbf'))
+        self.assertEqual(list(csv.reader(io.StringIO(data.decode('utf-8-sig')))), [
+            ['Student ID', 'Email', 'First Name', 'Middle Name', 'Last Name', 'Department', 'Course', 'Year Level', 'Section'],
+            ['2026-12345', 'ana@example.org', 'Ana María', 'Reyes', 'Cruz, Jr.', 'CCIS', 'BSCS', '2nd Year', 'A'],
+        ])
+        log = ActivityLog.objects.get(user=self.admin, action='read', resource_type='StudentRoster')
+        self.assertEqual(log.metadata, {'operation': 'export'})
+
+        preview = self.client.post(reverse('accounts:student-roster-preview'), {
+            'file': SimpleUploadedFile('active_student_roster.csv', data, content_type='text/csv'),
+        })
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(preview.data['stats'], {
+            'total_rows': 1, 'valid_count': 1, 'error_count': 0,
+            'to_create_count': 0, 'to_update_count': 0, 'email_change_count': 0, 'to_deactivate_count': 0,
+        })
+
+    def test_spreadsheet_formula_cells_are_text(self):
+        User.objects.create_user(username='student', first_name=' =1+1', last_name='@example')
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get(self.url)
+        row = next(csv.DictReader(io.StringIO(b''.join(response.streaming_content).decode('utf-8-sig'))))
+        self.assertEqual(row['First Name'], "' =1+1")
+        self.assertEqual(row['Last Name'], "'@example")
+
+
 class RosterEndpointsSecurityAndSyncTests(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -432,6 +571,32 @@ class RosterEndpointsSecurityAndSyncTests(TestCase):
             department=self.dept,
             is_active=True,
         )
+
+    def test_roster_endpoints_require_a_file(self):
+        self.client.force_authenticate(user=self.staff_user)
+        for action in ('preview', 'import'):
+            with self.subTest(action=action):
+                response = self.client.post(f'/api/auth/students/roster-{action}/', {})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {
+                    'error': 'A valid spreadsheet file (.xlsx or .csv) is required.',
+                })
+
+    def test_roster_endpoints_report_unsupported_files(self):
+        self.client.force_authenticate(user=self.staff_user)
+        format_error = "Unsupported file format 'roster.pdf'. Please upload an Excel (.xlsx) or CSV (.csv) file."
+        for action, message in (
+            ('preview', format_error),
+            ('import', 'No valid student records were found in the uploaded file.'),
+        ):
+            with self.subTest(action=action):
+                upload = SimpleUploadedFile('roster.pdf', b'invalid')
+                response = self.client.post(f'/api/auth/students/roster-{action}/', {'file': upload})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {
+                    'error': message,
+                    'errors': [{'row_number': 0, 'field': 'format', 'error': format_error}],
+                })
 
     def test_roster_preview_security_permissions(self):
         csv_file = SimpleUploadedFile(
@@ -478,7 +643,14 @@ class RosterEndpointsSecurityAndSyncTests(TestCase):
             b"Student ID,Email,First Name,Last Name,Course,Year Level,Section\n2024-77001,new_import@university.edu.ph,New,Import,BSCS,1,A\n",
             content_type='text/csv',
         )
-        res = self.client.post('/api/auth/students/roster-import/', {'file': csv_file})
+        preview = self.client.post('/api/auth/students/roster-preview/', {'file': csv_file})
+        self.assertEqual(preview.status_code, 200)
+        preview_token = preview.data['preview_token']
+        csv_file.seek(0)
+        res = self.client.post(
+            '/api/auth/students/roster-import/',
+            {'file': csv_file, 'preview_token': preview_token},
+        )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['created_count'], 1)
 
@@ -511,15 +683,23 @@ class RosterEndpointsSecurityAndSyncTests(TestCase):
         prof_b = UserProfile.objects.create(user=user_b, student_id='2024-22222', course=self.course, department=self.dept, year_level='1st Year', is_verified=True)
 
         # Upload roster containing only student A with year_level updated to 2nd Year, section B
+        csv_content = b"Student ID,Email,First Name,Last Name,Course,Year Level,Section\n2024-11111,student_a@university.edu.ph,Alpha,One,BSCS,2,B\n"
+        preview = self.client.post(
+            '/api/auth/students/roster-preview/',
+            {'file': SimpleUploadedFile('roster.csv', csv_content, content_type='text/csv')},
+        )
+        self.assertEqual(preview.status_code, 200)
+        preview_token = preview.data['preview_token']
+
         csv_file = SimpleUploadedFile(
             'roster.csv',
-            b"Student ID,Email,First Name,Last Name,Course,Year Level,Section\n2024-11111,student_a@university.edu.ph,Alpha,One,BSCS,2,B\n",
+            csv_content,
             content_type='text/csv',
         )
 
         res = self.client.post(
             '/api/auth/students/roster-import/',
-            {'file': csv_file, 'deactivate_unlisted': 'true'},
+            {'file': csv_file, 'deactivate_unlisted': 'true', 'preview_token': preview_token},
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['updated_count'], 1)

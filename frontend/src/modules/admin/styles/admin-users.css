@@ -1228,6 +1228,14 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.admin-users-modal.admin-roster-modal .admin-roster-stats-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-stats-grid--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .admin-users-modal.admin-roster-modal .admin-roster-stat-box {
   display: flex;
   flex-direction: column;
@@ -1264,6 +1272,12 @@
   border-color: var(--info-soft-border);
   background: var(--info-soft-bg-alt);
   color: var(--info-soft-text);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-stat-box--email {
+  border-color: var(--warning-soft-border);
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text-strong);
 }
 
 .admin-users-modal.admin-roster-modal .admin-roster-stat-box--deactivate {
@@ -1369,6 +1383,354 @@
 .admin-users-modal.admin-roster-modal .admin-roster-tab-btn--danger.is-active {
   background: var(--error-container);
   color: var(--on-error-container);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-tab-btn--email {
+  color: var(--warning-soft-text-strong);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-tab-btn--email.is-active {
+  background: var(--warning-soft-bg);
+  border-color: var(--warning-soft-border);
+  color: var(--warning-soft-text-strong);
+}
+
+/* Email Approval Controls & Notices */
+.admin-users-modal.admin-roster-modal .admin-roster-email-approval-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: 0.75rem var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  transition: border-color var(--transition-state), background-color var(--transition-state);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-approval-card.is-enabled {
+  border-color: var(--warning-soft-border);
+  background: var(--warning-soft-alt-bg);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-approval-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-reason-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-reason-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-reason-counter {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-reason-hint {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: 0.625rem var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-notice--warning {
+  border-color: var(--warning-soft-border);
+  background: var(--warning-soft-alt-bg);
+  color: var(--warning-soft-text-strong);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-notice--info {
+  border-color: var(--info-soft-border);
+  background: var(--info-soft-bg-alt);
+  color: var(--info-soft-text);
+}
+
+/* Email Changes Panel */
+.admin-users-modal.admin-roster-modal .admin-roster-email-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-info {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: 0.625rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--info-soft-bg-alt);
+  color: var(--info-soft-text);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: 0.625rem var(--spacing-md);
+  border-bottom: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  color: var(--on-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-counters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 220px;
+  max-width: 280px;
+  flex: 1 1 220px;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-filter-icon {
+  position: absolute;
+  left: 0.625rem;
+  color: var(--on-surface-variant);
+  pointer-events: none;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-filter-input {
+  padding-left: 1.875rem;
+  padding-right: 1.75rem;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-container-lowest);
+  font-size: var(--font-size-xs);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-filter-clear {
+  position: absolute;
+  right: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-filter-clear:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-col-select {
+  width: 3rem;
+  text-align: center;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-checkbox {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--primary-color);
+  cursor: pointer;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-checkbox:disabled {
+  cursor: not-allowed;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-table tbody tr.admin-roster-row-selected {
+  background: var(--primary-soft-bg);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-cell {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-status-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: 0.5rem var(--spacing-md);
+  border-top: 1px solid rgba(192, 201, 193, 0.6);
+  background: var(--surface-container-low);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-page-info,
+.admin-users-modal.admin-roster-modal .admin-roster-email-page-num {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-email-page-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* Final Email Confirmation Step */
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text-strong);
+  flex-shrink: 0;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-title {
+  margin: 0;
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-subtitle {
+  margin: 0.125rem 0 0;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-xs);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-metric--email {
+  border-color: var(--warning-soft-border);
+  background: var(--warning-soft-bg);
+  color: var(--warning-soft-text-strong);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-metric-lbl {
+  color: var(--on-surface-variant);
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-metric--email .admin-roster-confirm-metric-lbl {
+  color: var(--warning-soft-text-strong);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-metric-num {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-reason {
+  padding: 0.625rem var(--spacing-md);
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-reason-text {
+  color: var(--on-surface);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-list {
+  max-height: 240px;
+  border: 1px solid rgba(192, 201, 193, 0.6);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+}
+
+.admin-users-modal.admin-roster-modal .admin-roster-confirm-checkbox-box {
+  padding: 0.75rem var(--spacing-md);
+  border: 1px solid var(--warning-soft-border);
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft-alt-bg);
+  color: var(--warning-soft-text-strong);
+  font-size: var(--font-size-sm);
 }
 
 /* Preview Table Panel */
@@ -1510,12 +1872,24 @@
     justify-content: flex-end;
   }
 
-  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid {
+  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid,
+  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid--four,
+  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid--five,
+  .admin-users-modal.admin-roster-modal .admin-roster-confirm-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
+  .admin-users-modal.admin-roster-modal .admin-roster-email-filter {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  .admin-users-modal.admin-roster-modal .admin-roster-email-approval-top,
+  .admin-users-modal.admin-roster-modal .admin-roster-option-card {
+    flex-wrap: wrap;
+  }
   .admin-users-page .admin-users-search {
     max-width: none;
     flex: 1 1 100%;
@@ -1557,7 +1931,19 @@
   }
 
   .admin-users-modal.admin-roster-modal .admin-roster-stats-grid,
-  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid--three {
+  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid--three,
+  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid--four,
+  .admin-users-modal.admin-roster-modal .admin-roster-stats-grid--five,
+  .admin-users-modal.admin-roster-modal .admin-roster-confirm-summary-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-users-modal.admin-roster-modal .admin-roster-email-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-users-modal.admin-roster-modal .admin-roster-email-page-controls {
+    justify-content: space-between;
   }
 }

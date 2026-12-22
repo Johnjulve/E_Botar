@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Superusers can review and approve controlled bulk student email updates through **Sync Roster** (`roster-preview` and `roster-import`) with explicit per-student selection, Select All Eligible, a required 1–250 character administrative reason, a final sign-in confirmation step, deterministic PostgreSQL destination advisory locking, and masked individual + summary `ActivityLog` entries.
+- Superusers can correct a student's sign-in email in **Edit Profile** with a reason and explicit confirmation. The system checks for duplicate addresses and linked identities, then records the correction and masked addresses in the audit log.
+- Superusers can download **Export Active Roster** in User Management. The CSV includes all active students across pages, with separate name fields and program codes for Sync Roster. The existing **Export CSV** remains a filtered report for the current page.
+
+### Changed
+- Roster preview and import now classify eligible student email changes (same active student ID with an unused ASCII email and no Google/allauth link conflicts) for explicit superuser approval while keeping unapproved rows skipped and active, blocking regular staff from bulk email edits or seeing existing addresses in errors, and disabling unlisted-student deactivation whenever validation errors or unapproved email changes remain. Duplicate or conflicting identities, email swaps, inactive accounts, Google/allauth-linked accounts, and staff or administrator matches continue to block the whole import.
+
+### Fixed
+- **Roster Sync Preview Consistency & Deactivation Protection**: Added a signed, PII-free, expiring `preview_token` returned by `roster-preview` and verified inside the locked `roster-import` transaction (mandatory for every otherwise valid roster import — including creation-only, no-change, profile-update, email-change, and deactivation imports across CSV/XLSX and route aliases; external import clients must obtain a `preview_token` from `roster-preview` before calling `roster-import`). Missing or blank tokens return HTTP `400` (`code: "roster_preview_stale"`), and stale/expired tokens or changed deactivation candidate identities return HTTP `409 Conflict` (`code: "roster_preview_stale"`). Exposed the complete unsliced `preview.to_deactivate` candidate list with searchable, paginated review and client-side validation blocking missing, malformed, duplicate, or incomplete deactivation previews; prevented unchecked students from being silently reclassified into profile updates (including via tokenless imports); and prevented newly added or reactivated students from being deactivated.
+- **New Student Linked Email Ownership**: Enforced `allauth.account.EmailAddress` and Google `SocialAccount` email ownership checks during new student creation across CSV and XLSX uploads for both staff and superusers with O(1) batch classification queries and pre-persistence revalidation.
+- **Email-Only Verification Preservation**: Compared canonical normalized year levels during roster diffing and execution so semantically equivalent representations (e.g., `"1"` vs `"1st Year"`) do not trigger false-positive profile updates or flip `UserProfile.is_verified` during email-only corrections.
+- **Roster Sync Approval Selection State**: Disabling **Apply Reviewed Email Corrections** (or clearing the last selection / handling a stale preview) now immediately clears all selected student IDs, confirmation state, and reason so hidden or paginated selections never silently return.
+
 ## [5.1.0] - 2026-12-09
 
 ### Added
