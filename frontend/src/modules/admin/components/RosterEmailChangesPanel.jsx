@@ -7,8 +7,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../components/common';
+import {
+  DEFAULT_EMAIL_CHANGES_PAGE_SIZE,
+  filterAndPaginateEmailChanges,
+} from '../utils/rosterEmailApprovalState';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = DEFAULT_EMAIL_CHANGES_PAGE_SIZE;
 
 export const RosterEmailChangesPanel = ({
   emailChanges = [],
@@ -53,33 +57,18 @@ export const RosterEmailChangesPanel = ({
     }
   }, [someEligibleSelected]);
 
-  const trimmedQuery = filterQuery.trim().toLowerCase();
-  const filteredItems = useMemo(() => {
-    if (!trimmedQuery) return items;
-    return items.filter((item) => {
-      const studentId = String(item.student_id || '').toLowerCase();
-      const name = String(item.name || '').toLowerCase();
-      const currentEmail = String(item.current_email || '').toLowerCase();
-      const newEmail = String(item.new_email || '').toLowerCase();
-      return (
-        studentId.includes(trimmedQuery) ||
-        name.includes(trimmedQuery) ||
-        currentEmail.includes(trimmedQuery) ||
-        newEmail.includes(trimmedQuery)
-      );
-    });
-  }, [items, trimmedQuery]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
-  const safePage = Math.min(Math.max(1, currentPage), totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedItems = useMemo(
-    () => filteredItems.slice(startIndex, startIndex + PAGE_SIZE),
-    [filteredItems, startIndex]
+  const {
+    trimmedQuery,
+    filteredItems,
+    paginatedItems,
+    totalPages,
+    safePage,
+    showingStart,
+    showingEnd,
+  } = useMemo(
+    () => filterAndPaginateEmailChanges(items, filterQuery, currentPage, PAGE_SIZE),
+    [items, filterQuery, currentPage]
   );
-
-  const showingStart = filteredItems.length === 0 ? 0 : startIndex + 1;
-  const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredItems.length);
 
   const willUpdateCount = applyEmailChanges ? selectedEligibleCount : 0;
   const willSkipCount = Math.max(0, items.length - willUpdateCount);

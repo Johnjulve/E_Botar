@@ -4,6 +4,7 @@
  */
 
 import api, { cachedGet, clearApiCache } from './api';
+import { buildRosterImportFormData } from '../modules/admin/utils/rosterEmailApprovalState';
 
 export const authService = {
   // User registration
@@ -156,22 +157,8 @@ export const authService = {
   },
 
   // Student roster execution sync (staff/admin only)
-  importStudentRoster: (file, deactivateUnlisted = false, emailOptions = null) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('deactivate_unlisted', String(Boolean(deactivateUnlisted)));
-    if (emailOptions?.applyEmailChanges) {
-      formData.append('apply_email_changes', 'true');
-      formData.append(
-        'email_change_reason',
-        typeof emailOptions.reason === 'string' ? emailOptions.reason.trim() : ''
-      );
-      formData.append(
-        'approved_email_changes',
-        JSON.stringify(Array.isArray(emailOptions.approvedEmailChanges) ? emailOptions.approvedEmailChanges : [])
-      );
-      formData.append('email_changes_confirmed', emailOptions.confirmed ? 'true' : 'false');
-    }
+  importStudentRoster: (file, deactivateUnlisted = false, emailOptions = null, previewToken = null) => {
+    const formData = buildRosterImportFormData(file, deactivateUnlisted, emailOptions, previewToken);
     return api.post('/auth/students/roster-import/', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });

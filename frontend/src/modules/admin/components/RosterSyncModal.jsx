@@ -10,6 +10,21 @@ import { Modal, Button, Icon, LoadingSpinner } from '../../../components/common'
 import { authService } from '../../../services';
 import { useAuth } from '../../../hooks/useAuth';
 import { RosterEmailChangesPanel } from './RosterEmailChangesPanel';
+import {
+  DEFAULT_EMAIL_CHANGES_PAGE_SIZE,
+  computeEmailApprovalSummary,
+  createInitialEmailApprovalState,
+  executeRosterImportSubmission,
+  executeRosterPreviewAnalysis,
+  filterAndPaginateDeactivationCandidates,
+  getDeactivationDisplayState,
+  hasUsablePreviewToken,
+  isRosterImportBlocked,
+  toggleAllEligibleEmailsState,
+  toggleApplyEmailChangesState,
+  toggleEmailSelectionState,
+  validateDeactivationCandidates,
+} from '../utils/rosterEmailApprovalState';
 import '../styles/admin-users.css';
 
 const SAMPLE_CSV_CONTENT = `Student ID,Email,First Name,Last Name,Course,Year Level,Section
@@ -20,9 +35,6 @@ const SAMPLE_CSV_CONTENT = `Student ID,Email,First Name,Last Name,Course,Year Le
 `;
 
 const MAX_REASON_LENGTH = 250;
-
-const isImportBlocked = (preview) =>
-  Boolean(preview?.import_blocked || (preview?.stats?.valid_count ?? 0) <= 0);
 
 export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
   const { isAdmin } = useAuth();
@@ -36,14 +48,19 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
   const [previewNonce, setPreviewNonce] = useState(0);
   const [activeTab, setActiveTab] = useState('create'); // 'create' | 'update' | 'email_changes' | 'deactivate' | 'errors'
   const [deactivateUnlisted, setDeactivateUnlisted] = useState(false);
+  const [deactivateFilterQuery, setDeactivateFilterQuery] = useState('');
+  const [deactivatePage, setDeactivatePage] = useState(1);
   const [syncResult, setSyncResult] = useState(null);
 
   // Controlled bulk email-change approval state
-  const [selectedEmailIds, setSelectedEmailIds] = useState([]);
-  const [applyEmailChanges, setApplyEmailChanges] = useState(false);
-  const [emailChangeReason, setEmailChangeReason] = useState('');
-  const [isConfirmStep, setIsConfirmStep] = useState(false);
-  const [emailChangesConfirmed, setEmailChangesConfirmed] = useState(false);
+  const [emailApprovalState, setEmailApprovalState] = useState(createInitialEmailApprovalState);
+  const {
+    selectedEmailIds,
+    applyEmailChanges,
+    emailChangeReason,
+    isConfirmStep,
+    emailChangesConfirmed,
+  } = emailApprovalState;
 
   const fileInputRef = useRef(null);
   const submittingRef = useRef(false);
@@ -53,72 +70,90 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
     () => (Array.isArray(previewData?.preview?.email_changes) ? previewData.preview.email_changes : []),
     [previewData]
   );
-  const emailChangeCount = previewData?.stats?.email_change_count ?? emailChanges.length;
-  const showEmailTab = Boolean(previewData && (canApproveEmailChanges || emailChangeCount > 0));
+  const importBlocked = isRosterImportBlocked(previewData);
+  const previewTokenUsable = !previewData || hasUsablePreviewToken(previewData);
+  const deactivationValidation = useMemo(
+    () => validateDeactivationCandidates(previewData),
+    [previewData]
+  );
+  const deactivationDisplay = useMemo(
+    () => getDeactivationDisplayState(deactivationValidation),
+    [deactivationValidation]
+  );
 
-  const selectedEmailSet = useMemo(() => new Set(selectedEmailIds), [selectedEmailIds]);
-  const selectedEmailChanges = useMemo(
+  const summary = useMemo(
     () =>
-      emailChanges.filter(
-        (item) => Boolean(item.eligible) && selectedEmailSet.has(item.student_id)
+      computeEmailApprovalSummary({
+        emailChanges,
+        selectedEmailIds,
+        applyEmailChanges,
+        canApproveEmailChanges,
+        stats: previewData?.stats,
+        importBlocked,
+        deactivateUnlisted,
+        deactivationValidation,
+      }),
+    [
+      emailChanges,
+      selectedEmailIds,
+      applyEmailChanges,
+      canApproveEmailChanges,
+      previewData?.stats,
+      importBlocked,
+      deactivateUnlisted,
+      deactivationValidation,
+    ]
+  );
+
+  const {
+    emailChangeCount,
+    selectedEmailChanges,
+    approvedCount,
+    unapprovedEmailCount,
+    canDeactivate,
+    deactivationInvalid,
+    hasIncompleteDeactivationSelection,
+    skippedProfileUpdateCount,
+    effectiveProfileUpdates,
+    noPermittedOperations,
+    emailApprovalActive,
+    emailSelectionPending,
+    deactivateCountOnConfirm,
+  } = summary;
+
+  const deactivationPagination = useMemo(
+    () =>
+      filterAndPaginateDeactivationCandidates(
+        deactivationValidation.candidates,
+        deactivateFilterQuery,
+        deactivatePage,
+        DEFAULT_EMAIL_CHANGES_PAGE_SIZE
       ),
-    [emailChanges, selectedEmailSet]
+    [deactivationValidation.candidates, deactivateFilterQuery, deactivatePage]
   );
+  const totalDeactivateCount = deactivationValidation.reportedCount;
 
-  const approvedCount = canApproveEmailChanges && applyEmailChanges ? selectedEmailChanges.length : 0;
-  const unapprovedEmailCount = Math.max(0, emailChangeCount - approvedCount);
-
-  const importBlocked = isImportBlocked(previewData);
-  const canDeactivate =
-    !importBlocked &&
-    (previewData?.stats?.error_count === 0) &&
-    unapprovedEmailCount === 0;
-
-  const skippedProfileUpdateCount = useMemo(
-    () =>
-      emailChanges.filter(
-        (item) =>
-          (!canApproveEmailChanges ||
-            !applyEmailChanges ||
-            !selectedEmailSet.has(item.student_id) ||
-            !item.eligible) &&
-          Boolean(item.has_profile_changes)
-      ).length,
-    [emailChanges, canApproveEmailChanges, applyEmailChanges, selectedEmailSet]
-  );
-
-  const effectiveProfileUpdates = Math.max(
-    0,
-    (previewData?.stats?.to_update_count || 0) - skippedProfileUpdateCount
-  );
-
-  const hasPermittedOperation =
-    (previewData?.stats?.to_create_count || 0) > 0 ||
-    effectiveProfileUpdates > 0 ||
-    approvedCount > 0 ||
-    (canDeactivate && deactivateUnlisted && (previewData?.stats?.to_deactivate_count || 0) > 0);
-
-  const noPermittedOperations = emailChangeCount > 0 && !hasPermittedOperation;
-  const emailApprovalActive = canApproveEmailChanges && applyEmailChanges && approvedCount > 0;
-  const emailSelectionPending =
-    canApproveEmailChanges && emailChangeCount > 0 && applyEmailChanges && approvedCount === 0;
+  const showEmailTab = Boolean(previewData && (canApproveEmailChanges || emailChangeCount > 0));
 
   const trimmedReason = emailChangeReason.trim();
   const reasonMissing = emailApprovalActive && trimmedReason.length === 0;
   const reasonTooLong = trimmedReason.length > MAX_REASON_LENGTH;
 
-  const deactivateDescription = canDeactivate
-    ? 'Set registered students not present in this active roster to inactive (preventing voting).'
-    : unapprovedEmailCount > 0
-      ? 'Deactivation is disabled while unapproved email changes remain so skipped students stay active.'
-      : 'Deactivation requires a valid roster with no errors so students with rejected rows stay active.';
+  const deactivateDescription = deactivationInvalid
+    ? deactivationValidation.reason
+    : canDeactivate
+      ? 'Set registered students not present in this active roster to inactive (preventing voting).'
+      : unapprovedEmailCount > 0
+        ? 'Deactivation is disabled while unapproved email changes remain so skipped students stay active.'
+        : 'Deactivation requires a valid roster with no errors so students with rejected rows stay active.';
 
   const resetEmailApprovalState = () => {
-    setSelectedEmailIds([]);
-    setApplyEmailChanges(false);
-    setEmailChangeReason('');
-    setIsConfirmStep(false);
-    setEmailChangesConfirmed(false);
+    setEmailApprovalState(createInitialEmailApprovalState());
+  };
+
+  const resetDeactivationViewState = () => {
+    setDeactivateFilterQuery('');
+    setDeactivatePage(1);
   };
 
   const handleReset = () => {
@@ -128,6 +163,7 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
     setSyncResult(null);
     setActiveTab('create');
     setDeactivateUnlisted(false);
+    resetDeactivationViewState();
     resetEmailApprovalState();
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -194,18 +230,9 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
     const target = emailChanges.find((item) => item.student_id === studentId);
     if (!target || !target.eligible) return;
 
-    const exists = selectedEmailIds.includes(studentId);
-    const next = exists
-      ? selectedEmailIds.filter((id) => id !== studentId)
-      : [...selectedEmailIds, studentId];
-
-    setSelectedEmailIds(next);
-    if (next.length === 0) {
-      setApplyEmailChanges(false);
-      setDeactivateUnlisted(false);
-    } else if (!exists) {
-      setApplyEmailChanges(true);
-    } else {
+    const wasSelected = selectedEmailIds.includes(studentId);
+    setEmailApprovalState((prev) => toggleEmailSelectionState(prev, studentId, emailChanges));
+    if (wasSelected) {
       setDeactivateUnlisted(false);
     }
     setErrorMsg('');
@@ -213,15 +240,8 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
 
   const handleToggleAllEligible = (selectAll) => {
     if (!canApproveEmailChanges || syncing) return;
-    if (selectAll) {
-      const allEligibleIds = emailChanges
-        .filter((item) => Boolean(item.eligible))
-        .map((item) => item.student_id);
-      setSelectedEmailIds(allEligibleIds);
-      setApplyEmailChanges(allEligibleIds.length > 0);
-    } else {
-      setSelectedEmailIds([]);
-      setApplyEmailChanges(false);
+    setEmailApprovalState((prev) => toggleAllEligibleEmailsState(prev, selectAll, emailChanges));
+    if (!selectAll) {
       setDeactivateUnlisted(false);
     }
     setErrorMsg('');
@@ -229,11 +249,9 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
 
   const handleToggleApplyEmailChanges = (checked) => {
     if (!canApproveEmailChanges || syncing) return;
-    setApplyEmailChanges(checked);
+    setEmailApprovalState((prev) => toggleApplyEmailChangesState(prev, checked));
     if (!checked) {
       setDeactivateUnlisted(false);
-      setIsConfirmStep(false);
-      setEmailChangesConfirmed(false);
     } else if (selectedEmailChanges.length === 0) {
       setActiveTab('email_changes');
     }
@@ -242,41 +260,39 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
 
   const handleAnalyze = async () => {
     if (!file) {
-      setErrorMsg('Please choose a file to analyze.');
+      const validation = await executeRosterPreviewAnalysis({
+        file,
+        isAdmin,
+        previewRoster: authService.previewStudentRoster,
+      });
+      setErrorMsg(validation.errorMsg);
       return;
     }
 
     try {
       setAnalyzing(true);
       setErrorMsg('');
-      const res = await authService.previewStudentRoster(file);
-      const data = res.data;
-      setDeactivateUnlisted(false);
-      resetEmailApprovalState();
-      setPreviewData(data);
-      setPreviewNonce((n) => n + 1);
-
-      const nextCanApprove = Boolean(isAdmin && data?.can_approve_email_changes);
-      const nextEmailCount =
-        data?.stats?.email_change_count ?? data?.preview?.email_changes?.length ?? 0;
-
-      if (isImportBlocked(data)) {
-        setActiveTab('errors');
-      } else if (nextEmailCount > 0 && nextCanApprove) {
-        setActiveTab('email_changes');
-      } else if ((data?.stats?.to_create_count || 0) > 0) {
-        setActiveTab('create');
-      } else if ((data?.stats?.to_update_count || 0) > 0) {
-        setActiveTab('update');
-      } else if ((data?.stats?.error_count || 0) > 0) {
-        setActiveTab('errors');
-      } else {
-        setActiveTab('create');
+      const outcome = await executeRosterPreviewAnalysis({
+        file,
+        isAdmin,
+        previewRoster: authService.previewStudentRoster,
+      });
+      if (outcome.status === 'success') {
+        setDeactivateUnlisted(outcome.deactivateUnlisted);
+        resetDeactivationViewState();
+        setEmailApprovalState(outcome.emailApprovalState);
+        setPreviewData(outcome.previewData);
+        setPreviewNonce((n) => n + 1);
+        setActiveTab(outcome.activeTab);
+      } else if (outcome.status === 'error') {
+        setPreviewData(outcome.previewData);
+        setDeactivateUnlisted(outcome.deactivateUnlisted);
+        resetDeactivationViewState();
+        setEmailApprovalState(outcome.emailApprovalState);
+        setErrorMsg(outcome.errorMsg);
+      } else if (outcome.status === 'validation_error') {
+        setErrorMsg(outcome.errorMsg);
       }
-    } catch (err) {
-      const respData = err.response?.data;
-      const msg = respData?.error || respData?.detail || err.message || 'Failed to analyze roster file.';
-      setErrorMsg(msg);
     } finally {
       setAnalyzing(false);
     }
@@ -287,6 +303,8 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
       !file ||
       syncing ||
       importBlocked ||
+      !previewTokenUsable ||
+      hasIncompleteDeactivationSelection ||
       noPermittedOperations ||
       !emailApprovalActive ||
       reasonMissing ||
@@ -295,14 +313,20 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
       return;
     }
     setErrorMsg('');
-    setEmailChangesConfirmed(false);
-    setIsConfirmStep(true);
+    setEmailApprovalState((prev) => ({
+      ...prev,
+      isConfirmStep: true,
+      emailChangesConfirmed: false,
+    }));
   };
 
   const handleBackToReview = () => {
     if (syncing) return;
-    setIsConfirmStep(false);
-    setEmailChangesConfirmed(false);
+    setEmailApprovalState((prev) => ({
+      ...prev,
+      isConfirmStep: false,
+      emailChangesConfirmed: false,
+    }));
     setErrorMsg('');
   };
 
@@ -312,6 +336,8 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
       syncing ||
       submittingRef.current ||
       importBlocked ||
+      !previewTokenUsable ||
+      hasIncompleteDeactivationSelection ||
       noPermittedOperations ||
       emailSelectionPending
     ) {
@@ -326,41 +352,44 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
     try {
       setSyncing(true);
       setErrorMsg('');
-      const emailOptions = emailApprovalActive
-        ? {
-            applyEmailChanges: true,
-            reason: trimmedReason,
-            approvedEmailChanges: selectedEmailChanges.map((item) => ({
-              student_id: item.student_id,
-              current_email: item.current_email,
-              new_email: item.new_email,
-            })),
-            confirmed: Boolean(emailChangesConfirmed),
-          }
-        : null;
-
-      const res = await authService.importStudentRoster(
+      const outcome = await executeRosterImportSubmission({
         file,
-        canDeactivate && deactivateUnlisted,
-        emailOptions
-      );
-      setIsConfirmStep(false);
-      setEmailChangesConfirmed(false);
-      setSyncResult(res.data);
-      if (onSuccess) {
-        onSuccess(res.data);
+        previewData,
+        emailApprovalState,
+        summary,
+        deactivateUnlisted,
+        isImportBlockedFlag: importBlocked,
+        reasonMissing,
+        reasonTooLong,
+        trimmedReason,
+        importRoster: authService.importStudentRoster,
+      });
+
+      if (outcome.status === 'blocked') {
+        if (outcome.errorMsg) {
+          setErrorMsg(outcome.errorMsg);
+        }
+        return;
       }
-    } catch (err) {
-      const respData = err.response?.data;
-      const msg = respData?.error || respData?.detail || err.message || 'Failed to execute roster import.';
-      if (err.response?.status === 400) {
-        setPreviewData(null);
-        setDeactivateUnlisted(false);
-        resetEmailApprovalState();
-        setErrorMsg(`${msg} Choose a corrected file or preview this file again before syncing.`);
-      } else {
-        setEmailChangesConfirmed(false);
-        setErrorMsg(msg);
+
+      if (outcome.status === 'success') {
+        setPreviewData(outcome.previewData);
+        setDeactivateUnlisted(outcome.deactivateUnlisted);
+        resetDeactivationViewState();
+        setEmailApprovalState(outcome.emailApprovalState);
+        setSyncResult(outcome.syncResult);
+        if (onSuccess) {
+          onSuccess(outcome.syncResult);
+        }
+      } else if (outcome.status === 'stale' || outcome.status === 'bad_request') {
+        setPreviewData(outcome.previewData);
+        setDeactivateUnlisted(outcome.deactivateUnlisted);
+        resetDeactivationViewState();
+        setEmailApprovalState(outcome.emailApprovalState);
+        setErrorMsg(outcome.errorMsg);
+      } else if (outcome.status === 'error') {
+        setEmailApprovalState(outcome.emailApprovalState);
+        setErrorMsg(outcome.errorMsg);
       }
     } finally {
       submittingRef.current = false;
@@ -369,8 +398,6 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
   };
 
   const modalContainer = typeof document !== 'undefined' ? document.body : undefined;
-  const deactivateCountOnConfirm =
-    canDeactivate && deactivateUnlisted ? (previewData?.stats?.to_deactivate_count || 0) : 0;
 
   return (
     <Modal
@@ -444,6 +471,8 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                 disabled={
                   syncing ||
                   importBlocked ||
+                  !previewTokenUsable ||
+                  hasIncompleteDeactivationSelection ||
                   noPermittedOperations ||
                   reasonMissing ||
                   reasonTooLong
@@ -461,6 +490,8 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                 disabled={
                   syncing ||
                   importBlocked ||
+                  !previewTokenUsable ||
+                  hasIncompleteDeactivationSelection ||
                   noPermittedOperations ||
                   emailSelectionPending
                 }
@@ -487,7 +518,12 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                 variant="success"
                 size="sm"
                 onClick={handleExecuteSync}
-                disabled={!emailChangesConfirmed || syncing}
+                disabled={
+                  !emailChangesConfirmed ||
+                  syncing ||
+                  !previewTokenUsable ||
+                  hasIncompleteDeactivationSelection
+                }
               >
                 {syncing ? (
                   <>
@@ -508,13 +544,16 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
     >
       <div className="admin-roster-container">
         {/* Error Alert */}
-        {(errorMsg || (previewData && importBlocked)) && (
+        {(errorMsg || (previewData && (importBlocked || !previewTokenUsable))) && (
           <div className="admin-roster-alert" role="alert">
             <Icon name="alertTriangle" size={18} className="flex-shrink-0 mt-1" />
             <div>
               <div className="admin-roster-alert-title">Roster Notice</div>
               <div className="admin-roster-alert-text">
-                {errorMsg || 'Import blocked. Correct the roster, choose the updated file and preview it again.'}
+                {errorMsg ||
+                  (!previewTokenUsable
+                    ? 'A current roster preview token is missing or unusable. Please preview this file again before syncing.'
+                    : 'Import blocked. Correct the roster, choose the updated file and preview it again.')}
               </div>
             </div>
           </div>
@@ -716,7 +755,7 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                 onClick={() => setActiveTab('deactivate')}
               >
                 <div className="admin-roster-stat-num font-mono-tabular">
-                  {previewData.stats?.to_deactivate_count || 0}
+                  {deactivationDisplay.countLabel}
                 </div>
                 <div className="admin-roster-stat-lbl">Unlisted In DB</div>
               </button>
@@ -799,7 +838,12 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                       className={`form-control form-control-sm ${reasonMissing ? 'is-invalid' : ''}`}
                       placeholder="Explain why these student sign-in emails are being updated (e.g., registrar-verified domain correction)"
                       value={emailChangeReason}
-                      onChange={(e) => setEmailChangeReason(e.target.value)}
+                      onChange={(e) =>
+                        setEmailApprovalState((prev) => ({
+                          ...prev,
+                          emailChangeReason: e.target.value,
+                        }))
+                      }
                       aria-describedby="rosterEmailReasonHint"
                     />
                     <div
@@ -852,12 +896,29 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                   role="switch"
                   id="deactivateSwitch"
                   aria-describedby="deactivateDescription"
-                  disabled={!canDeactivate || syncing}
-                  checked={canDeactivate && deactivateUnlisted}
+                  disabled={
+                    deactivationInvalid
+                      ? !deactivateUnlisted || syncing
+                      : !canDeactivate || syncing
+                  }
+                  checked={
+                    deactivationInvalid
+                      ? Boolean(deactivateUnlisted)
+                      : canDeactivate && deactivateUnlisted
+                  }
                   onChange={(e) => setDeactivateUnlisted(e.target.checked)}
                 />
               </div>
             </div>
+            {hasIncompleteDeactivationSelection && (
+              <div className="admin-roster-notice admin-roster-notice--warning" role="alert">
+                <Icon name="alertTriangle" size={16} className="flex-shrink-0 mt-1" />
+                <span>
+                  {deactivationValidation.reason} Turn off &ldquo;Deactivate Unlisted Students&rdquo;
+                  to sync without deactivation, or preview the roster again.
+                </span>
+              </div>
+            )}
 
             {/* Tab Navigation */}
             <div className="admin-roster-tabs" role="group" aria-label="Roster preview tabs">
@@ -897,7 +958,7 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                 onClick={() => setActiveTab('deactivate')}
               >
                 <span>Unlisted</span>
-                <span className="font-mono-tabular">({previewData.stats?.to_deactivate_count || 0})</span>
+                <span className="font-mono-tabular">({deactivationDisplay.countLabel})</span>
               </button>
               <button
                 type="button"
@@ -1042,54 +1103,174 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
               {/* TAB 4: Unlisted Accounts */}
               {activeTab === 'deactivate' && (
                 <div>
-                  {previewData.preview?.to_deactivate?.length === 0 ? (
+                  {deactivationDisplay.showWarning && (
+                    <div className="admin-roster-notice admin-roster-notice--warning mb-3" role="alert">
+                      <Icon name="alertTriangle" size={16} className="flex-shrink-0 mt-1" />
+                      <span>{deactivationDisplay.warningMessage}</span>
+                    </div>
+                  )}
+
+                  {deactivationDisplay.showEmptyAllPresent ? (
                     <div className="admin-roster-empty">
                       All registered students in the database are present in this uploaded roster.
                     </div>
                   ) : (
-                    <div className="admin-roster-table-scroll">
-                      <table className="admin-roster-table">
-                        <thead>
-                          <tr>
-                            <th>Student ID</th>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Current Status</th>
-                            <th>Verified</th>
-                            <th>If Confirmed</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {previewData.preview.to_deactivate.map((u, idx) => (
-                            <tr key={idx}>
-                              <td><code className="font-mono-tabular">{u.student_id || '—'}</code></td>
-                              <td className="fw-semibold">{u.name}</td>
-                              <td className="text-muted">{u.email}</td>
-                              <td>
-                                <span className="admin-users-badge admin-users-badge--success admin-users-badge--compact">
-                                  <Icon name="checkCircle" size={11} /> Active
+                    <div>
+                      <div className="admin-roster-email-toolbar">
+                        <div className="admin-roster-email-toolbar-left">
+                          <span className="admin-users-badge admin-users-badge--neutral admin-users-badge--compact font-mono-tabular">
+                            {deactivationDisplay.isValid
+                              ? `${totalDeactivateCount} Unlisted Total`
+                              : 'Unlisted Count Unavailable'}
+                          </span>
+                        </div>
+                        <div className="admin-roster-email-filter">
+                          <label htmlFor="rosterDeactivateFilterInput" className="visually-hidden">
+                            Filter unlisted students by name or Student ID
+                          </label>
+                          <Icon name="search" size={14} className="admin-roster-email-filter-icon" />
+                          <input
+                            id="rosterDeactivateFilterInput"
+                            type="search"
+                            className="form-control form-control-sm admin-roster-email-filter-input"
+                            placeholder="Filter name or Student ID..."
+                            value={deactivateFilterQuery}
+                            onChange={(e) => {
+                              setDeactivateFilterQuery(e.target.value);
+                              setDeactivatePage(1);
+                            }}
+                            disabled={syncing}
+                          />
+                          {deactivateFilterQuery && (
+                            <button
+                              type="button"
+                              className="admin-roster-email-filter-clear"
+                              onClick={() => {
+                                setDeactivateFilterQuery('');
+                                setDeactivatePage(1);
+                              }}
+                              aria-label="Clear unlisted student filter"
+                              disabled={syncing}
+                            >
+                              <Icon name="x" size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {deactivationPagination.filteredItems.length === 0 ? (
+                        <div className="admin-roster-empty">
+                          {deactivationValidation.candidates.length === 0 && deactivationInvalid ? (
+                            <div>No deactivation candidate rows are available in this preview.</div>
+                          ) : (
+                            <>
+                              <div>
+                                No unlisted students match &ldquo;{deactivateFilterQuery.trim()}&rdquo;.
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-primary mt-2"
+                                onClick={() => {
+                                  setDeactivateFilterQuery('');
+                                  setDeactivatePage(1);
+                                }}
+                              >
+                                Clear Filter
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="admin-roster-table-scroll">
+                          <table className="admin-roster-table" aria-label="Unlisted students preview">
+                            <thead>
+                              <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Current Status</th>
+                                <th>Verified</th>
+                                <th>If Confirmed</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {deactivationPagination.paginatedItems.map((u, idx) => (
+                                <tr key={`${u.user_id ?? u.student_id ?? u.email ?? idx}-${idx}`}>
+                                  <td><code className="font-mono-tabular">{u.student_id || '—'}</code></td>
+                                  <td className="fw-semibold">{u.name || '—'}</td>
+                                  <td className="text-muted">{u.email || '—'}</td>
+                                  <td>
+                                    <span className="admin-users-badge admin-users-badge--success admin-users-badge--compact">
+                                      <Icon name="checkCircle" size={11} /> Active
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className="admin-users-badge admin-users-badge--success admin-users-badge--compact">
+                                      <Icon name="checkCircle" size={11} /> Verified
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {canDeactivate && deactivateUnlisted ? (
+                                      <span className="admin-users-badge admin-users-badge--danger admin-users-badge--compact">
+                                        Will Deactivate
+                                      </span>
+                                    ) : (
+                                      <span className="admin-users-badge admin-users-badge--neutral admin-users-badge--compact">
+                                        Will Keep Active
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+
+                      {deactivationPagination.filteredItems.length > 0 &&
+                        (deactivationPagination.totalPages > 1 ||
+                          deactivationValidation.candidates.length > DEFAULT_EMAIL_CHANGES_PAGE_SIZE ||
+                          deactivationPagination.trimmedQuery) && (
+                          <div className="admin-roster-email-pagination">
+                            <span className="admin-roster-email-page-info font-mono-tabular">
+                              Showing {deactivationPagination.showingStart}&ndash;{deactivationPagination.showingEnd} of{' '}
+                              {deactivationPagination.filteredItems.length}
+                              {deactivationPagination.trimmedQuery && deactivationDisplay.isValid
+                                ? ` matching (${totalDeactivateCount} total)`
+                                : ''}
+                            </span>
+                            {deactivationPagination.totalPages > 1 && (
+                              <div className="admin-roster-email-page-controls">
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-secondary"
+                                  onClick={() => setDeactivatePage((p) => Math.max(1, p - 1))}
+                                  disabled={syncing || deactivationPagination.safePage <= 1}
+                                >
+                                  Previous
+                                </button>
+                                <span className="admin-roster-email-page-num font-mono-tabular">
+                                  Page {deactivationPagination.safePage} / {deactivationPagination.totalPages}
                                 </span>
-                              </td>
-                              <td>
-                                <span className="admin-users-badge admin-users-badge--success admin-users-badge--compact">
-                                  <Icon name="checkCircle" size={11} /> Verified
-                                </span>
-                              </td>
-                              <td>
-                                {canDeactivate && deactivateUnlisted ? (
-                                  <span className="admin-users-badge admin-users-badge--danger admin-users-badge--compact">
-                                    Will Deactivate
-                                  </span>
-                                ) : (
-                                  <span className="admin-users-badge admin-users-badge--neutral admin-users-badge--compact">
-                                    Will Keep Active
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-secondary"
+                                  onClick={() =>
+                                    setDeactivatePage((p) =>
+                                      Math.min(deactivationPagination.totalPages, p + 1)
+                                    )
+                                  }
+                                  disabled={
+                                    syncing ||
+                                    deactivationPagination.safePage >= deactivationPagination.totalPages
+                                  }
+                                >
+                                  Next
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
                     </div>
                   )}
                 </div>
@@ -1271,7 +1452,12 @@ export const RosterSyncModal = ({ isOpen, onClose, onSuccess }) => {
                   className="form-check-input"
                   checked={emailChangesConfirmed}
                   disabled={syncing}
-                  onChange={(e) => setEmailChangesConfirmed(e.target.checked)}
+                  onChange={(e) =>
+                    setEmailApprovalState((prev) => ({
+                      ...prev,
+                      emailChangesConfirmed: e.target.checked,
+                    }))
+                  }
                 />
                 <label
                   htmlFor="confirmEmailChangesCheckbox"
