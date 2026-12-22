@@ -93,17 +93,24 @@ def _email_in_use(queryset, email, field='email'):
     return any(isinstance(value, str) and normalize_email(value) == email for value in candidates.iterator())
 
 
-def check_email_ownership(email, *, student=None):
-    """Ensure destination email is unused across User, allauth EmailAddress, and Google SocialAccount."""
+def check_email_ownership(email, *, student=None, owner=None):
+    """Check all email stores, allowing an explicitly identified owner's existing records."""
     email = normalize_email(email)
-    if _email_in_use(User.objects, email):
+    users = User.objects.all()
+    addresses = EmailAddress.objects.all()
+    google = SocialAccount.objects.filter(provider='google')
+    if owner is not None:
+        users = users.exclude(pk=owner.pk)
+        addresses = addresses.exclude(user_id=owner.pk)
+        google = google.exclude(user_id=owner.pk)
+
+    if _email_in_use(users, email):
         raise ValidationError('This email address is already in use.')
     if (student is not None and EmailAddress.objects.filter(user=student).exists()) or _email_in_use(
-        EmailAddress.objects, email
+        addresses, email
     ):
         raise ValidationError('Review the existing sign-in email association before making this change.')
-    google = SocialAccount.objects.filter(provider='google')
-    if (student is not None and google.filter(user=student).exists()) or _email_in_use(
+    if (student is not None and SocialAccount.objects.filter(provider='google', user=student).exists()) or _email_in_use(
         google, email, 'extra_data__email'
     ):
         raise ValidationError('Review the linked Google account before making this change.')

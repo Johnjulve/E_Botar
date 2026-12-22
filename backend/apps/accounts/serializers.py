@@ -1,11 +1,21 @@
 from django.contrib.auth.models import User
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import connection, transaction
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import UserProfile, Program
+from .services.account_identity import check_email_ownership, lock_email_destinations
 from .utils import parse_year_level_value, staff_can_manage_student_profile
 from apps.common.files.file_urls import absolute_file_url
+
+
+def validate_available_email(email, *, owner=None):
+    try:
+        check_email_ownership(email, owner=owner)
+    except DjangoValidationError:
+        raise serializers.ValidationError('An account with this email already exists.') from None
 
 
 def lookup_program_by_code(code, program_type, error_field):
@@ -143,6 +153,35 @@ class UserSerializer(serializers.ModelSerializer):
             'is_staff', 'is_superuser', 'is_active', 'date_joined', 'role',
         ]
         read_only_fields = ['id', 'date_joined', 'role']
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        email = validated_data.get('email')
+        if email:
+            lock_email_destinations([email])
+        lock_options = {'no_key': True} if connection.features.has_select_for_no_key_update else {}
+        current = User.objects.select_for_update(**lock_options).get(pk=instance.pk)
+
+        if 'email' in validated_data:
+            if current.email.strip():
+                # Preserve the first value if another request initialized it while this request waited.
+                validated_data.pop('email')
+            elif email:
+                try:
+                    validate_available_email(email, owner=current)
+                except serializers.ValidationError as error:
+                    raise serializers.ValidationError({'email': error.detail}) from None
+
+        for field, value in validated_data.items():
+            setattr(current, field, value)
+        if validated_data:
+            current.save(update_fields=list(validated_data))
+
+        # The current-user view renders the authenticated instance.
+        instance.email = current.email
+        for field in validated_data:
+            setattr(instance, field, getattr(current, field))
+        return instance
 
     def get_role(self, obj):
         if obj.is_superuser:
@@ -456,16 +495,22 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"Email must be from an allowed domain. Allowed domains: {allowed}",
             )
-        if User.objects.filter(email__iexact=normalized_email).exists():
-            raise serializers.ValidationError('An account with this email already exists.')
+        validate_available_email(normalized_email)
         return normalized_email
 
+    @transaction.atomic
     def create(self, validated_data):
+        email = validated_data['email']
+        lock_email_destinations([email])
+        try:
+            validate_available_email(email)
+        except serializers.ValidationError as error:
+            raise serializers.ValidationError({'email': error.detail}) from None
         validated_data.pop('password_confirm')
         middle_name = validated_data.pop('middle_name', '')
         user = User.objects.create_user(
             username=validated_data['username'],
-            email=validated_data['email'],
+            email=email,
             password=validated_data['password'],
             first_name=validated_data.get('first_name', ''),
             last_name=validated_data.get('last_name', ''),

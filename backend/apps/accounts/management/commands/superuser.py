@@ -2,8 +2,12 @@ import os
 from getpass import getpass
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 from django.utils.crypto import get_random_string
+
+from apps.accounts.services.account_identity import check_email_ownership, lock_email_destinations
 
 
 class Command(BaseCommand):
@@ -49,29 +53,34 @@ class Command(BaseCommand):
 
         self.stdout.write(f'Ensuring superuser "{username}" exists...')
 
-        # Try to get user by username first, then by email
-        try:
-            user = User.objects.get(username=username)
-            created = False
-        except User.DoesNotExist:
+        with transaction.atomic():
+            lock_email_destinations([email])
+            users = User.objects.select_for_update()
+            # Keep the command's username-first, then exact-email lookup.
+            user = users.filter(username=username).first()
+            if user is None:
+                try:
+                    user = users.get(email=email)
+                except User.DoesNotExist:
+                    pass
+                except User.MultipleObjectsReturned as exc:
+                    raise CommandError('Several accounts use this email address. Review account ownership first.') from exc
             try:
-                user = User.objects.get(email=email)
-                created = False
-                # Update username if it's different
-                if user.username != username:
-                    user.username = username
-            except User.DoesNotExist:
-                user = User.objects.create_user(username=username, email=email, password=password)
-                created = True
-        
-        # Update user attributes
-        user.email = email
-        user.is_staff = True
-        user.is_superuser = True
-        # Only set password if it was provided (for new users or when explicitly updating)
-        if password and (created or options.get('password') or os.environ.get('SUPERUSER_PASSWORD')):
-            user.set_password(password)
-        user.save()
+                check_email_ownership(email, owner=user)
+            except ValidationError as exc:
+                raise CommandError(' '.join(exc.messages)) from exc
+            created = user is None
+            if created:
+                user = User(username=User.normalize_username(username))
+            else:
+                user.username = username
+            user.email = email
+            user.is_staff = True
+            user.is_superuser = True
+            # Only set password for new users or when explicitly updating.
+            if password and (created or options.get('password') or os.environ.get('SUPERUSER_PASSWORD')):
+                user.set_password(password)
+            user.save()
 
         if created:
             self.stdout.write(self.style.SUCCESS(f'Superuser "{username}" created.'))
