@@ -446,6 +446,8 @@ Only superusers can use this action. Use an ASCII email address. The server reje
 
 The endpoint is `POST /api/v1/auth/profiles/{profile_id}/change_email/`. Send JSON fields `current_email`, `new_email`, `reason` (1–250 characters) and `confirmed` (boolean true). Use an explicit empty string if no email is set. The response contains the saved lowercase `email`. After correcting an address, update your spreadsheet or export a fresh roster before syncing.
 
+Password registration, Google signup and linking through the API, first-time profile email entry, Django admin email edits, and the superuser command check for ownership conflicts across account emails, allauth addresses, and Google identities. On PostgreSQL, these writes coordinate with roster sync and reviewed email corrections. A Google identity already linked to an active account continues to sign in to that account.
+
 ### Active student roster
 
 In **User Management**, superusers can use **Export Active Roster** to download all active students, regardless of table filters or pagination. **Export CSV** still downloads a report of the current filtered page.
