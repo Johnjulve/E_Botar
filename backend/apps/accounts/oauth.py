@@ -14,11 +14,13 @@ from typing import Any, Dict, Optional, Tuple
 from allauth.socialaccount.models import SocialApp, SocialAccount
 from django.contrib.auth.models import User
 from django.contrib.sites.shortcuts import get_current_site
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 import requests
 from rest_framework import status
 
 from apps.accounts.models import UserProfile
+from apps.accounts.services.account_identity import check_email_ownership, lock_email_destinations
 from apps.common.core.feature_flags import load_feature_flags
 
 logger = logging.getLogger(__name__)
@@ -92,6 +94,7 @@ def build_unique_username_from_email(email_value: str) -> str:
     return candidate_username
 
 
+@transaction.atomic
 def authenticate_or_link_google_user(
     token_payload: Dict[str, Any],
     existing_account_password: str = '',
@@ -113,12 +116,10 @@ def authenticate_or_link_google_user(
     if not email_verified:
         return None, {'error': 'Google email must be verified before sign in.'}, status.HTTP_403_FORBIDDEN
 
-    # 1. Existing SocialAccount link check
-    existing_social_account = SocialAccount.objects.filter(
-        provider='google',
-        uid=str(google_subject),
-    ).select_related('user', 'user__profile').first()
-
+    # Use the same destination lock as roster changes and password registration.
+    lock_email_destinations([email_value])
+    google_identity = SocialAccount.objects.filter(provider='google', uid=str(google_subject))
+    existing_social_account = google_identity.select_related('user').first()
     if existing_social_account:
         user = existing_social_account.user
         if not user.is_active:
@@ -126,9 +127,10 @@ def authenticate_or_link_google_user(
         return user, None, status.HTTP_200_OK
 
     # 2. Local User lookup by verified email
-    conflicting_email_accounts = User.objects.filter(email__iexact=email_value)
-    ambiguous_count = conflicting_email_accounts.count()
-    if ambiguous_count > 1:
+    matching_accounts = list(
+        User.objects.select_for_update().filter(email__iexact=email_value).order_by('pk')[:2]
+    )
+    if len(matching_accounts) > 1:
         return None, {
             'error': (
                 'Several local accounts share this verified email. '
@@ -137,7 +139,8 @@ def authenticate_or_link_google_user(
             'code': 'ambiguous_email_accounts',
         }, status.HTTP_409_CONFLICT
 
-    matching_user = conflicting_email_accounts.first()
+    matching_user = matching_accounts[0] if matching_accounts else None
+    profile = None
 
     if matching_user:
         if not matching_user.is_active:
@@ -159,32 +162,6 @@ def authenticate_or_link_google_user(
             if not matching_user.check_password(existing_account_password):
                 return None, {'error': 'Invalid password for existing account.'}, status.HTTP_401_UNAUTHORIZED
 
-        # Link Google account
-        try:
-            with transaction.atomic():
-                SocialAccount.objects.create(
-                    user=matching_user,
-                    provider='google',
-                    uid=str(google_subject),
-                    extra_data=token_payload,
-                )
-                if profile and profile.must_change_password:
-                    profile.must_change_password = False
-                    profile.save(update_fields=['must_change_password'])
-            user = matching_user
-        except IntegrityError:
-            raced_social_link = SocialAccount.objects.filter(
-                provider='google',
-                uid=str(google_subject),
-            ).select_related('user').first()
-            if raced_social_link:
-                user = raced_social_link.user
-            else:
-                logger.exception('Google linking IntegrityError without recoverable SocialAccount')
-                return None, {
-                    'error': 'Unable to link Google account (database conflict). Please try again shortly.'
-                }, status.HTTP_503_SERVICE_UNAVAILABLE
-
     else:
         # 3. Completely new user registration via Google OAuth
         flags = load_feature_flags()
@@ -198,39 +175,45 @@ def authenticate_or_link_google_user(
                 'email': email_value,
             }, status.HTTP_403_FORBIDDEN
 
-        first_name = (token_payload.get('given_name') or '').strip()
-        last_name = (token_payload.get('family_name') or '').strip()
-        unique_username = build_unique_username_from_email(email_value)
-        try:
-            with transaction.atomic():
+    try:
+        check_email_ownership(email_value, owner=matching_user)
+    except ValidationError:
+        return None, {
+            'error': 'This email is already associated with another account. Contact an administrator.',
+            'code': 'email_ownership_conflict',
+        }, status.HTTP_409_CONFLICT
+
+    try:
+        # Roll back a new user if creating the unique Google subject fails.
+        with transaction.atomic():
+            user = matching_user
+            if user is None:
                 user = User.objects.create_user(
-                    username=unique_username,
+                    username=build_unique_username_from_email(email_value),
                     email=email_value,
                     password=None,
-                    first_name=first_name,
-                    last_name=last_name,
-                )
-                SocialAccount.objects.create(
-                    user=user,
-                    provider='google',
-                    uid=str(google_subject),
-                    extra_data=token_payload,
+                    first_name=(token_payload.get('given_name') or '').strip(),
+                    last_name=(token_payload.get('family_name') or '').strip(),
                 )
                 UserProfile.objects.get_or_create(user=user)
-        except IntegrityError:
-            raced_google_user_flow = SocialAccount.objects.filter(
+            SocialAccount.objects.create(
+                user=user,
                 provider='google',
                 uid=str(google_subject),
-            ).select_related('user').first()
-            if raced_google_user_flow:
-                user = raced_google_user_flow.user
-            else:
-                logger.exception('Google new-user IntegrityError without matching SocialAccount')
-                return None, {
-                    'error': (
-                        'Unable to finalize Google sign-in because of an account naming conflict '
-                        '(try again shortly or contact support).'
-                    )
-                }, status.HTTP_503_SERVICE_UNAVAILABLE
+                extra_data=token_payload,
+            )
+            if profile and profile.must_change_password:
+                profile.must_change_password = False
+                profile.save(update_fields=['must_change_password'])
+    except IntegrityError:
+        raced_social_link = google_identity.select_related('user').first()
+        if not raced_social_link:
+            logger.exception('Google sign-in IntegrityError without matching SocialAccount')
+            return None, {
+                'error': 'Unable to complete Google sign-in (database conflict). Please try again shortly.',
+            }, status.HTTP_503_SERVICE_UNAVAILABLE
+        user = raced_social_link.user
+        if not user.is_active:
+            return None, {'error': 'This account is inactive.'}, status.HTTP_403_FORBIDDEN
 
     return user, None, status.HTTP_200_OK
