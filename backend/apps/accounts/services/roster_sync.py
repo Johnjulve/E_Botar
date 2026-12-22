@@ -10,13 +10,17 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import csv
+import hashlib
+import hmac
 import io
 import json
 import re
 import uuid
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
@@ -28,6 +32,7 @@ from apps.common.models import ActivityLog
 from .account_identity import (
     AccountIdentityIndex,
     apply_bulk_student_email_changes,
+    check_email_ownership,
     lock_existing_identities,
     normalize_email,
     normalize_student_id,
@@ -339,6 +344,236 @@ class StudentRosterParser:
 
 _APPROVED_EMAIL_CHANGE_KEYS = frozenset({'student_id', 'current_email', 'new_email'})
 _STUDENT_ID_RE = re.compile(r'^\d{4}-\d{5}$')
+ROSTER_PREVIEW_TOKEN_SALT = 'accounts.roster_preview.v1'
+ROSTER_PREVIEW_DEFAULT_MAX_AGE_SECONDS = 1800
+
+
+class RosterPreviewError(Exception):
+    """Raised when a roster import preview token is missing, invalid, expired, or stale."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = 'roster_preview_stale',
+        http_status: int = 409,
+    ):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.http_status = http_status
+
+
+def _canonical_sha256(payload: Any) -> str:
+    encoded = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(',', ':'),
+        ensure_ascii=True,
+    ).encode('utf-8')
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _compute_roster_digests(
+    *,
+    actor: User,
+    valid_rows: List[Dict[str, Any]],
+    error_rows: List[Dict[str, Any]],
+    diff: Dict[str, Any],
+) -> Tuple[str, str]:
+    roster_payload = {
+        'v': 1,
+        'actor_id': actor.pk,
+        'is_superuser': bool(actor.is_superuser),
+        'valid_rows': [
+            [
+                row['row_number'],
+                row['student_id'],
+                row['email'],
+                row['first_name'],
+                row.get('middle_name', ''),
+                row['last_name'],
+                row.get('department_code', ''),
+                row.get('course_code', ''),
+                row.get('year_level', ''),
+                row.get('section', ''),
+            ]
+            for row in valid_rows
+        ],
+        'error_rows': [
+            [
+                r.get('row_number'),
+                r.get('student_id', ''),
+                r.get('email', ''),
+                r.get('name', ''),
+                r.get('field', ''),
+                r.get('error', ''),
+                list(r.get('errors', [])),
+            ]
+            for r in error_rows
+        ],
+        'import_blocked': bool(diff['import_blocked']),
+        'errors': [
+            [
+                e.get('row_number'),
+                e.get('student_id', ''),
+                e.get('email', ''),
+                e.get('code', ''),
+                list(e.get('errors', [])),
+            ]
+            for e in sorted(
+                diff.get('errors', []),
+                key=lambda item: (
+                    item.get('row_number') if item.get('row_number') is not None else -1,
+                    item.get('student_id', ''),
+                    item.get('email', ''),
+                    item.get('code', ''),
+                ),
+            )
+        ],
+        'to_create': [
+            [
+                r['row_number'],
+                r['student_id'],
+                r['email'],
+                r['first_name'],
+                r.get('middle_name', ''),
+                r['last_name'],
+                r.get('department_code', ''),
+                r.get('course_code', ''),
+                r.get('year_level', ''),
+                r.get('section', ''),
+            ]
+            for r in sorted(diff.get('to_create', []), key=lambda item: item['row_number'])
+        ],
+        'to_update': [
+            [
+                r['user_id'],
+                r['row_number'],
+                r['student_id'],
+                r['username'],
+                r['email'],
+                bool(r.get('has_email_change')),
+                sorted([k, v['old'], v['new']] for k, v in (r.get('changes') or {}).items()),
+            ]
+            for r in sorted(diff.get('to_update', []), key=lambda item: (item['user_id'], item['row_number']))
+        ],
+        'email_changes': [
+            [
+                r['user_id'],
+                r['row_number'],
+                r['student_id'],
+                normalize_email(r['current_email']),
+                normalize_email(r['new_email']),
+                bool(r['eligible']),
+                bool(r['has_profile_changes']),
+                sorted([k, v['old'], v['new']] for k, v in (r.get('profile_changes') or {}).items()),
+            ]
+            for r in sorted(diff.get('email_changes', []), key=lambda item: (item['user_id'], item['row_number']))
+        ],
+        'matched_accounts': sorted(diff.get('_matched_accounts', []), key=lambda item: item[0]),
+    }
+    deactivation_payload = [
+        [
+            u['user_id'],
+            normalize_student_id(u.get('student_id', '')),
+            normalize_email(u.get('email', '')),
+        ]
+        for u in sorted(diff.get('to_deactivate', []), key=lambda item: item['user_id'])
+    ]
+    return _canonical_sha256(roster_payload), _canonical_sha256(deactivation_payload)
+
+
+def build_roster_preview_token(
+    *,
+    actor: User,
+    valid_rows: List[Dict[str, Any]],
+    error_rows: List[Dict[str, Any]],
+    diff: Dict[str, Any],
+) -> str:
+    """Create a signed, PII-free token binding a roster preview snapshot to its actor and digests."""
+    roster_digest, deactivation_digest = _compute_roster_digests(
+        actor=actor,
+        valid_rows=valid_rows,
+        error_rows=error_rows,
+        diff=diff,
+    )
+    payload = {
+        'v': 1,
+        'u': actor.pk,
+        's': bool(actor.is_superuser),
+        'h': roster_digest,
+        'd': deactivation_digest,
+    }
+    return signing.dumps(payload, salt=ROSTER_PREVIEW_TOKEN_SALT)
+
+
+def validate_roster_preview_token(
+    *,
+    token: Any,
+    actor: User,
+    valid_rows: List[Dict[str, Any]],
+    error_rows: List[Dict[str, Any]],
+    diff: Dict[str, Any],
+    check_deactivation: bool = False,
+) -> None:
+    """Verify preview token signature, expiry, actor/role binding, and fresh locked diff digests."""
+    if not isinstance(token, str) or not token.strip():
+        raise RosterPreviewError(
+            'The roster preview reference is invalid. Please review the updated roster before continuing.',
+            http_status=400,
+        )
+
+    max_age = getattr(settings, 'ROSTER_PREVIEW_MAX_AGE_SECONDS', ROSTER_PREVIEW_DEFAULT_MAX_AGE_SECONDS)
+    try:
+        payload = signing.loads(token, salt=ROSTER_PREVIEW_TOKEN_SALT, max_age=max_age)
+    except signing.SignatureExpired as exc:
+        raise RosterPreviewError(
+            'Your roster preview has expired. Please review the updated roster before continuing.',
+            http_status=409,
+        ) from exc
+    except signing.BadSignature as exc:
+        raise RosterPreviewError(
+            'The roster preview reference is invalid. Please review the updated roster before continuing.',
+            http_status=400,
+        ) from exc
+
+    if (
+        not isinstance(payload, dict)
+        or payload.get('v') != 1
+        or set(payload.keys()) != {'v', 'u', 's', 'h', 'd'}
+        or isinstance(payload.get('u'), bool)
+        or not isinstance(payload.get('u'), int)
+        or not isinstance(payload.get('s'), bool)
+        or not isinstance(payload.get('h'), str)
+        or not isinstance(payload.get('d'), str)
+    ):
+        raise RosterPreviewError(
+            'The roster preview reference is invalid. Please review the updated roster before continuing.',
+            http_status=400,
+        )
+
+    if payload['u'] != actor.pk or payload['s'] != bool(actor.is_superuser):
+        raise RosterPreviewError(
+            'This roster preview belongs to another administrator or permission level. '
+            'Please review the updated roster before continuing.',
+            http_status=403,
+        )
+
+    expected_h, expected_d = _compute_roster_digests(
+        actor=actor,
+        valid_rows=valid_rows,
+        error_rows=error_rows,
+        diff=diff,
+    )
+    if not hmac.compare_digest(payload['h'], expected_h) or (
+        check_deactivation and not hmac.compare_digest(payload['d'], expected_d)
+    ):
+        raise RosterPreviewError(
+            'The student roster has changed since your last preview. '
+            'Please review the updated roster before continuing.',
+            http_status=409,
+        )
 
 
 def _parse_strict_bool(value: Any, field_name: str) -> bool:
@@ -531,8 +766,10 @@ def _compute_academic_changes(
         if row.get('course_code') and current_course_code != row['course_code']:
             changes['course'] = {'old': current_course_code, 'new': row['course_code']}
 
-        if row.get('year_level') and profile.year_level != row['year_level']:
-            changes['year_level'] = {'old': profile.year_level, 'new': row['year_level']}
+        incoming_year = normalize_year_level(row.get('year_level'))
+        current_year = normalize_year_level(profile.year_level)
+        if incoming_year and current_year != incoming_year:
+            changes['year_level'] = {'old': profile.year_level, 'new': incoming_year}
 
         if row.get('section') and profile.section != row['section']:
             changes['section'] = {'old': profile.section, 'new': row['section']}
@@ -574,6 +811,7 @@ def classify_roster_diff(
     to_update: List[Dict[str, Any]] = []
     email_changes: List[Dict[str, Any]] = []
     matched_user_ids: Set[int] = set()
+    matched_accounts_by_id: Dict[int, List[Any]] = {}
 
     for row in valid_rows:
         matched_user, conflict, is_email_change = identities.resolve(row)
@@ -587,6 +825,23 @@ def classify_roster_diff(
         else:
             matched_user_ids.add(matched_user.id)
             profile = getattr(matched_user, 'profile', None)
+            matched_accounts_by_id[matched_user.id] = [
+                matched_user.id,
+                matched_user.username,
+                normalize_email(matched_user.email),
+                bool(matched_user.is_active),
+                bool(matched_user.is_staff),
+                bool(matched_user.is_superuser),
+                matched_user.first_name,
+                matched_user.last_name,
+                normalize_student_id(profile.student_id) if profile else '',
+                (profile.middle_name or '') if profile else '',
+                (profile.department_id or '') if profile else '',
+                (profile.course_id or '') if profile else '',
+                normalize_year_level(profile.year_level) if profile else '',
+                (profile.section or '') if profile else '',
+                bool(profile.is_verified) if profile else False,
+            ]
             changes = _compute_academic_changes(matched_user, profile, row)
 
             if changes:
@@ -636,6 +891,7 @@ def classify_roster_diff(
         'to_update': to_update,
         'email_changes': email_changes_sorted,
         'to_deactivate': to_deactivate,
+        '_matched_accounts': [matched_accounts_by_id[uid] for uid in sorted(matched_accounts_by_id)],
         'stats': {
             'total_valid_rows': len(rows) - len(errors),
             'to_create_count': len(to_create),
@@ -686,13 +942,14 @@ def execute_roster_sync(
     deactivated_count = 0
 
     programs_by_code: Dict[str, Program] = {
-        p.code.lower(): p for p in Program.objects.filter(is_active=True)
+        p.code.lower(): p for p in Program.objects.filter(is_active=True).select_related('department')
     }
 
     with transaction.atomic():
         # 1. Create new students
         for item in diff.get('to_create', []):
-            email = normalize_email(item['email'])
+            email = validate_new_student_email(item.get('raw_email', item['email']))
+            check_email_ownership(email)
             sid = item.get('student_id', '').strip()
             first_name = item.get('first_name', '').strip()
             last_name = item.get('last_name', '').strip()
@@ -747,29 +1004,50 @@ def execute_roster_sync(
                 user.save(update_fields=user_updates)
 
             profile = getattr(user, 'profile', None)
-            if not profile:
-                profile = UserProfile.objects.create(user=user)
+            profile_changed = False
+            if profile is None:
+                has_profile_input = any(
+                    item.get(key)
+                    for key in ('middle_name', 'department_code', 'course_code', 'year_level', 'section')
+                )
+                if user_updates or has_profile_input:
+                    profile = UserProfile.objects.create(user=user)
+                    profile_changed = True
 
-            if item.get('middle_name') and profile.middle_name != item['middle_name']:
-                profile.middle_name = item['middle_name']
-            if item.get('department_code'):
-                dept_obj = programs_by_code.get(item['department_code'].lower())
-                if dept_obj:
-                    profile.department = dept_obj
-            if item.get('course_code'):
-                course_obj = programs_by_code.get(item['course_code'].lower())
-                if course_obj:
-                    profile.course = course_obj
-                    if not item.get('department_code') and course_obj.department:
-                        profile.department = course_obj.department
-            if item.get('year_level') and profile.year_level != item['year_level']:
-                profile.year_level = item['year_level']
-            if item.get('section') and profile.section != item['section']:
-                profile.section = item['section']
+            if profile is not None:
+                if item.get('middle_name') and profile.middle_name != item['middle_name']:
+                    profile.middle_name = item['middle_name']
+                    profile_changed = True
+                if item.get('department_code'):
+                    dept_obj = programs_by_code.get(item['department_code'].lower())
+                    if dept_obj and profile.department_id != dept_obj.code:
+                        profile.department = dept_obj
+                        profile_changed = True
+                if item.get('course_code'):
+                    course_obj = programs_by_code.get(item['course_code'].lower())
+                    if course_obj:
+                        if profile.course_id != course_obj.code:
+                            profile.course = course_obj
+                            profile_changed = True
+                        if (
+                            not item.get('department_code')
+                            and course_obj.department_id
+                            and profile.department_id != course_obj.department_id
+                        ):
+                            profile.department_id = course_obj.department_id
+                            profile_changed = True
+                incoming_year = normalize_year_level(item.get('year_level'))
+                if incoming_year and normalize_year_level(profile.year_level) != incoming_year:
+                    profile.year_level = incoming_year
+                    profile_changed = True
+                if item.get('section') and profile.section != item['section']:
+                    profile.section = item['section']
+                    profile_changed = True
 
-            profile.is_verified = True
-            profile.save()
-            profile_updated_user_ids.add(user.pk)
+                if user_updates or profile_changed:
+                    profile.is_verified = True
+                    profile.save()
+                    profile_updated_user_ids.add(user.pk)
 
         # 3. Apply superuser-approved bulk email changes
         batch_id: Optional[str] = None
@@ -786,11 +1064,16 @@ def execute_roster_sync(
 
         # 4. Deactivate unlisted students if selected and safe
         if deactivate_unlisted and not diff.get('errors') and not effective_skipped:
-            unlisted_ids = [u['user_id'] for u in diff.get('to_deactivate', [])]
+            unlisted_ids = list(dict.fromkeys(u['user_id'] for u in diff.get('to_deactivate', [])))
             if unlisted_ids:
                 deactivated_count = User.objects.filter(
                     id__in=unlisted_ids, is_active=True, is_staff=False, is_superuser=False,
                 ).update(is_active=False)
+                if deactivated_count != len(unlisted_ids):
+                    raise ValidationError(
+                        'The set of students to deactivate changed during sync. '
+                        'Preview the file again before syncing.'
+                    )
 
         # 5. Mandatory Audit Log (errors abort and roll back the transaction)
         summary_metadata: Dict[str, Any] = {

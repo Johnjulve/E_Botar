@@ -16,6 +16,7 @@ from apps.common.models import ActivityLog
 
 
 EMAIL_CHANGE_REASON_MAX_LENGTH = 250
+_ROSTER_SYNC_BATCH_LOCK_KEY = '__ebotar_roster_sync_batch__'
 
 
 def normalize_student_id(raw) -> str:
@@ -84,6 +85,7 @@ def _validate_email_change(current_email, new_email, reason, confirmed):
 def _email_in_use(queryset, email, field='email'):
     # DB case-insensitive matching can miss Unicode expansions in legacy addresses.
     # Compare those using the roster identity policy without changing the destination.
+    email = normalize_email(email)
     pattern = rf'^\s*{re.escape(email)}\s*$'
     candidates = queryset.filter(
         Q(**{f'{field}__iregex': pattern}) | Q(**{f'{field}__regex': r'[^ -~]'})
@@ -91,13 +93,19 @@ def _email_in_use(queryset, email, field='email'):
     return any(isinstance(value, str) and normalize_email(value) == email for value in candidates.iterator())
 
 
-def _check_email_ownership(student, email):
+def check_email_ownership(email, *, student=None):
+    """Ensure destination email is unused across User, allauth EmailAddress, and Google SocialAccount."""
+    email = normalize_email(email)
     if _email_in_use(User.objects, email):
         raise ValidationError('This email address is already in use.')
-    if EmailAddress.objects.filter(user=student).exists() or _email_in_use(EmailAddress.objects, email):
+    if (student is not None and EmailAddress.objects.filter(user=student).exists()) or _email_in_use(
+        EmailAddress.objects, email
+    ):
         raise ValidationError('Review the existing sign-in email association before making this change.')
     google = SocialAccount.objects.filter(provider='google')
-    if google.filter(user=student).exists() or _email_in_use(google, email, 'extra_data__email'):
+    if (student is not None and google.filter(user=student).exists()) or _email_in_use(
+        google, email, 'extra_data__email'
+    ):
         raise ValidationError('Review the linked Google account before making this change.')
 
 
@@ -117,7 +125,7 @@ def change_student_email(*, profile_id, actor, current_email, new_email, reason,
         raise ValidationError('The current email has changed. Refresh the student record and try again.')
     if email == previous:
         raise ValidationError('The new email must differ from the current email.')
-    _check_email_ownership(student, email)
+    check_email_ownership(email, student=student)
     student.email = email
     student.save(update_fields=['email'])
     ActivityLog.objects.create(
@@ -172,7 +180,7 @@ def apply_bulk_student_email_changes(*, actor, approved_items, reason, ip_addres
         if new_email == previous:
             raise ValidationError('The new email must differ from the current email.')
 
-        _check_email_ownership(student, new_email)
+        check_email_ownership(new_email, student=student)
         student.email = new_email
         student.save(update_fields=['email'])
         ActivityLog.objects.create(
@@ -205,14 +213,20 @@ _REVIEW_MESSAGES = {
     'identity_conflict': 'Student ID and email must identify the same existing student.',
     'email_change_requires_review': 'A change to the registered email requires separate review.',
     'inactive_account': 'Reactivating an account requires separate review.',
-    'invalid_email': 'Use a valid ASCII email address for email changes.',
+    'invalid_email': 'Use a valid ASCII email address.',
     'google_account_requires_review': 'Review the linked Google account before making this change.',
     'allauth_email_requires_review': 'Review the existing sign-in email association before making this change.',
 }
 
 
 def lock_existing_identities(rows, deactivate_unlisted, lock_emails=()):
-    """Lock destinations and affected rows in a consistent order before reading the snapshot."""
+    """Lock roster batch, destinations, and affected rows in a consistent order before reading the snapshot."""
+    if connection.vendor == 'postgresql':
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))',
+                [_ROSTER_SYNC_BATCH_LOCK_KEY],
+            )
     emails = (
         {normalize_email(row.get('email')) for row in rows}
         | {normalize_email(email) for email in lock_emails if isinstance(email, str)}
@@ -323,8 +337,24 @@ class AccountIdentityIndex:
             code = 'identity_conflict'
         elif email_matches and not email_matches[0].is_active:
             code = 'inactive_account'
+        elif email_matches:
+            return email_matches[0], None, False
         else:
-            return (email_matches[0] if email_matches else None), None, False
+            raw_email = row.get('raw_email', row.get('email', ''))
+            try:
+                validated_email = validate_new_student_email(raw_email)
+            except ValidationError:
+                if row.get('errors') or row.get('error'):
+                    return None, None, False
+                code = 'invalid_email'
+            else:
+                self._ensure_linked_identities_loaded()
+                if validated_email in self._google_emails:
+                    code = 'google_account_requires_review'
+                elif validated_email in self._allauth_emails:
+                    code = 'allauth_email_requires_review'
+                else:
+                    return None, None, False
 
         return None, {
             'row_number': row.get('row_number'),

@@ -37,7 +37,7 @@ class RosterIdentityTests(APITestCase):
     def setUp(self):
         self.client.force_authenticate(user=self.admin)
 
-    def upload(self, action, *rows, deactivate=False, excel=False):
+    def upload(self, action, *rows, deactivate=False, excel=False, preview_token=None):
         cache.clear()  # Isolate request throttles across the conflict matrix.
         if excel:
             book = openpyxl.Workbook()
@@ -49,9 +49,10 @@ class RosterIdentityTests(APITestCase):
         else:
             upload = SimpleUploadedFile('roster.csv', '\n'.join((self.header, *rows)).encode())
         prefix = '/api/v1/auth/' if action == 'preview' else '/api/auth/'
-        return self.client.post(f'{prefix}students/roster-{action}/', {
-            'file': upload, 'deactivate_unlisted': str(deactivate),
-        })
+        payload = {'file': upload, 'deactivate_unlisted': str(deactivate)}
+        if preview_token is not None:
+            payload['preview_token'] = preview_token
+        return self.client.post(f'{prefix}students/roster-{action}/', payload)
 
     @staticmethod
     def account_state():
@@ -144,7 +145,7 @@ class RosterIdentityTests(APITestCase):
         self.assertEqual(preview.data['stats']['to_deactivate_count'], 0)
         self.assertEqual(preview.data['preview']['to_deactivate'], [])
         self.assert_rejected(*rows, deactivate=True)
-        response = self.upload('import', *rows)
+        response = self.upload('import', *rows, preview_token=preview.data['preview_token'])
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['created_count'], 1)
         self.assertEqual(response.data['updated_count'], 1)

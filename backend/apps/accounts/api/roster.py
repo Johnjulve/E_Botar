@@ -22,11 +22,14 @@ from apps.common.http.throttling import enforce_scope_throttle
 from apps.common.models import ActivityLog
 
 from ..services.roster_sync import (
+    RosterPreviewError,
     StudentRosterParser,
+    build_roster_preview_token,
     classify_roster_diff,
     execute_roster_sync,
     parse_and_validate_email_approvals,
     reconcile_email_approvals,
+    validate_roster_preview_token,
 )
 
 
@@ -141,9 +144,17 @@ def student_roster_preview(request):
         for item in diff['email_changes']
     ]
 
+    preview_token = build_roster_preview_token(
+        actor=request.user,
+        valid_rows=valid_rows,
+        error_rows=error_rows,
+        diff=diff,
+    )
+
     return Response(
         {
             'filename': filename,
+            'preview_token': preview_token,
             'import_blocked': diff['import_blocked'],
             'requires_email_approval': bool(diff['email_changes']),
             'can_approve_email_changes': can_approve_emails,
@@ -161,7 +172,7 @@ def student_roster_preview(request):
                 'to_create': diff['to_create'][:100],
                 'to_update': diff['to_update'][:100],
                 'email_changes': email_changes_preview,
-                'to_deactivate': diff['to_deactivate'][:100],
+                'to_deactivate': diff['to_deactivate'],
             },
         },
         status=status.HTTP_200_OK,
@@ -201,6 +212,7 @@ def student_roster_import(request):
 
     deactivate_unlisted_raw = request.data.get('deactivate_unlisted', 'false')
     deactivate_unlisted = str(deactivate_unlisted_raw).lower() in ('true', '1', 'yes')
+    raw_preview_token = request.data.get('preview_token')
 
     if not valid_rows:
         return Response(
@@ -224,6 +236,46 @@ def student_roster_import(request):
                 lock_emails=lock_emails,
             )
             response_errors = diff['errors']
+
+            has_token = 'preview_token' in request.data and raw_preview_token not in (None, '')
+            if has_token:
+                validate_roster_preview_token(
+                    token=raw_preview_token,
+                    actor=request.user,
+                    valid_rows=valid_rows,
+                    error_rows=error_rows,
+                    diff=diff,
+                    check_deactivation=deactivate_unlisted,
+                )
+            else:
+                if diff['import_blocked']:
+                    return Response(
+                        {
+                            'error': 'Resolve identity conflicts before syncing the roster.',
+                            'errors': diff['errors'],
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if deactivate_unlisted and diff['errors']:
+                    return Response(
+                        {
+                            'error': 'Correct all invalid rows before deactivating unlisted students.',
+                            'errors': diff['errors'],
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                return Response(
+                    {
+                        'code': 'roster_preview_stale',
+                        'error': (
+                            'A current roster preview is required before importing student records. '
+                            'Please preview the roster before continuing.'
+                        ),
+                        'errors': diff['errors'],
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             if diff['import_blocked']:
                 return Response(
                     {
@@ -276,6 +328,11 @@ def student_roster_import(request):
                 skipped_email_changes=skipped_items,
                 email_change_reason=approval_request['reason'],
             )
+    except RosterPreviewError as exc:
+        return Response(
+            {'code': exc.code, 'error': exc.message, 'errors': response_errors},
+            status=exc.http_status,
+        )
     except DjangoPermissionDenied as exc:
         return Response(
             {'error': str(exc) or 'Only superusers can approve or apply bulk email changes.'},

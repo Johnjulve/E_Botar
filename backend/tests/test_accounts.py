@@ -643,7 +643,14 @@ class RosterEndpointsSecurityAndSyncTests(TestCase):
             b"Student ID,Email,First Name,Last Name,Course,Year Level,Section\n2024-77001,new_import@university.edu.ph,New,Import,BSCS,1,A\n",
             content_type='text/csv',
         )
-        res = self.client.post('/api/auth/students/roster-import/', {'file': csv_file})
+        preview = self.client.post('/api/auth/students/roster-preview/', {'file': csv_file})
+        self.assertEqual(preview.status_code, 200)
+        preview_token = preview.data['preview_token']
+        csv_file.seek(0)
+        res = self.client.post(
+            '/api/auth/students/roster-import/',
+            {'file': csv_file, 'preview_token': preview_token},
+        )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['created_count'], 1)
 
@@ -676,15 +683,23 @@ class RosterEndpointsSecurityAndSyncTests(TestCase):
         prof_b = UserProfile.objects.create(user=user_b, student_id='2024-22222', course=self.course, department=self.dept, year_level='1st Year', is_verified=True)
 
         # Upload roster containing only student A with year_level updated to 2nd Year, section B
+        csv_content = b"Student ID,Email,First Name,Last Name,Course,Year Level,Section\n2024-11111,student_a@university.edu.ph,Alpha,One,BSCS,2,B\n"
+        preview = self.client.post(
+            '/api/auth/students/roster-preview/',
+            {'file': SimpleUploadedFile('roster.csv', csv_content, content_type='text/csv')},
+        )
+        self.assertEqual(preview.status_code, 200)
+        preview_token = preview.data['preview_token']
+
         csv_file = SimpleUploadedFile(
             'roster.csv',
-            b"Student ID,Email,First Name,Last Name,Course,Year Level,Section\n2024-11111,student_a@university.edu.ph,Alpha,One,BSCS,2,B\n",
+            csv_content,
             content_type='text/csv',
         )
 
         res = self.client.post(
             '/api/auth/students/roster-import/',
-            {'file': csv_file, 'deactivate_unlisted': 'true'},
+            {'file': csv_file, 'deactivate_unlisted': 'true', 'preview_token': preview_token},
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['updated_count'], 1)
